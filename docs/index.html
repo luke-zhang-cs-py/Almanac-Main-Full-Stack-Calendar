@@ -10,10 +10,11 @@
      page derives, so it is the first thing to go stale. -->
 <meta property="og:description" content="Client, provider and admin dashboards over one slot engine, with email that is sent exactly once and a guest booking flow that needs no account.">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#0d0d0d">
+<meta name="theme-color" content="#101b21">
 <!-- The page opens dark from the class on <html>, script or no script. This only restores
      a theme picked earlier, before first paint; 'theme' is shared by every page on this origin. -->
 <script>try { var t = localStorage.getItem('theme'); if (/^[a-z]+$/.test(t)) document.documentElement.classList.replace('theme-dark', 'theme-' + t); } catch (e) {}</script>
+<link rel="stylesheet" href="fonts.css">
 <style>
 /* ======================================================================
    DESIGN TOKENS -- the shared write-up template.
@@ -22,9 +23,10 @@
       class="theme-dark" is in the markup, so the page is themed with no
       JavaScript; the script in <head> only restores a choice made earlier.
    3. Components below read semantic tokens only.
-   The two theme blocks are the template's, identical in every project that
-   uses it: every text pair is at least 4.5:1 and every UI pair at least 3:1
-   in both themes (tests/test_theming.py). --color-warning (amber) is a fill
+   The two theme blocks are the template's shape with this project's own
+   palette (DESIGN.md, design/palettes.json: slate and fern): every text pair
+   is at least 4.5:1 and every UI pair at least 3:1 in both themes
+   (tests/test_theming.py). --color-warning (amber) is a fill
    only, always beside a glyph and a word -- never a text colour.
    To add a theme: one .theme-<name> block setting every token, and <name>
    in THEMES in the script at the bottom of this page.
@@ -33,12 +35,16 @@
   /* spacing: --space-N is N x 4px */
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-7: 28px; --space-8: 32px; --space-11: 44px;
   /* typography */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  --text-2xs: 11px; --text-xs: 11.5px; --text-sm: 12px; --text-code: 12.5px; --text-md: 13px;
-  --text-step: 13.5px; --text-base: 14px; --text-body: 15px; --text-h1: 23px; --text-stat: 27px;
-  --leading-stat: 1.12; --leading-body: 1.55; --leading-code: 1.7;
+  /* self-hosted (fonts.css); every stack ends at the generic family */
+  --font-display: "Bricolage Grotesque", sans-serif;
+  --font-sans: "IBM Plex Sans", sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+  --text-sm: 13px; --text-base: 16px; --text-xl: 48px; --text-display: clamp(64px, 14vw, 144px);   /* the 3x scale */
+  --text-2xs: 11px; --text-xs: 11.5px; --text-code: 12.5px; --text-md: 13px;
+  --text-step: 13.5px; --text-body: 15px; --text-stat: 27px;
+  --leading-display: 0.95; --leading-heading: 1; --leading-stat: 1.12; --leading-body: 1.55; --leading-code: 1.7;
   --weight-regular: 400; --weight-medium: 500; --weight-semibold: 600;
+  --weight-light: 200; --weight-display: 800;   /* display type uses these two only */
   --tracking-tight: -0.2px; --tracking-mono: .02em; --tracking-caps: .06em; --tracking-label: .07em;
   /* shape */
   --radius-xs: 3px; --radius-sm: 4px; --radius-md: 5px; --radius-lg: 8px; --radius-xl: 10px;
@@ -46,21 +52,21 @@
 
 :where(:root), .theme-dark {
   color-scheme: dark;
-  --color-bg: #0d0d0d; --color-surface: #1a1a19; --color-surface-subtle: #21201e;
-  --color-border: #383835; --color-border-strong: #6e6c66;
-  --color-text-primary: #ffffff; --color-text-muted: #c3c2b7; --color-text-subtle: #959389;
-  --color-accent: #4b93ea; --color-accent-hover: #7ab0f0; --color-accent-subtle: #14263c; --color-text-on-accent: #0d0d0d;
-  --color-danger: #f06a6a; --color-success: #3cc13c; --color-warning: #fab219;
-  --color-grid: #2c2c2a; --color-track: #2c2c2a;
+  --color-bg: #101b21; --color-surface: #19252c; --color-surface-subtle: #202d35;
+  --color-border: #2c3a42; --color-border-strong: #60727c;
+  --color-text-primary: #e1e9ee; --color-text-muted: #acbac2; --color-text-subtle: #97a7b1;
+  --color-accent: #95bf8b; --color-accent-hover: #aed4a6; --color-accent-subtle: #283824; --color-text-on-accent: #131e11;
+  --color-danger: #df7f78; --color-success: #5fa17e; --color-warning: #a47a27;
+  --color-grid: #25323a; --color-track: #25323a;
 }
 .theme-light {
   color-scheme: light;
-  --color-bg: #ece6d6; --color-surface: #fffdf7; --color-surface-subtle: #f6f1e4;
-  --color-border: #ded5bf; --color-border-strong: #7a7466;
-  --color-text-primary: #12161d; --color-text-muted: #3c4453; --color-text-subtle: #665632;
-  --color-accent: #1f63b8; --color-accent-hover: #174f94; --color-accent-subtle: #dfe9f7; --color-text-on-accent: #ffffff;
-  --color-danger: #b02e2e; --color-success: #0a6e0a; --color-warning: #fab219;
-  --color-grid: #ece6d6; --color-track: #ece6d6;
+  --color-bg: #eff7fc; --color-surface: #f8fcff; --color-surface-subtle: #e4eff5;
+  --color-border: #d1dde4; --color-border-strong: #7d8f9a;
+  --color-text-primary: #1e282e; --color-text-muted: #4c5e68; --color-text-subtle: #5a6c77;
+  --color-accent: #4e7545; --color-accent-hover: #3a5d32; --color-accent-subtle: #d9ebd5; --color-text-on-accent: #f7fcf5;
+  --color-danger: #a83634; --color-success: #357656; --color-warning: #a47a27;
+  --color-grid: #deeaf1; --color-track: #deeaf1;
 }
 
 * { box-sizing: border-box; }
@@ -77,7 +83,7 @@ main { max-width: 980px; margin: 0 auto; }
   margin: 0 0 var(--space-2); font: var(--weight-regular) var(--text-sm) var(--font-mono); color: var(--color-text-subtle);
   letter-spacing: var(--tracking-mono);
 }
-h1 { font-size: var(--text-h1); margin: 0 0 var(--space-1); letter-spacing: var(--tracking-tight); }
+h1 { font: var(--weight-light) var(--text-display)/var(--leading-display) var(--font-display); margin: 0 0 var(--space-4); letter-spacing: -0.02em; }
 .lede { color: var(--color-text-muted); margin: 0; font-size: var(--text-body); max-width: 68ch; }
 .head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-4); flex-wrap: wrap; }
 .controls { display: flex; gap: var(--space-2); flex-wrap: wrap; }
@@ -96,15 +102,15 @@ button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--co
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(156px, 1fr)); gap: var(--space-3); margin: var(--space-6) 0 var(--space-2); }
 .tile { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xl); padding: var(--space-4) var(--space-4); }
 .tile .k { display: block; color: var(--color-text-muted); font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: var(--tracking-label); }
-.tile .v { display: block; margin-top: 3px; font: var(--weight-semibold) var(--text-stat)/var(--leading-stat) var(--font-sans); font-variant-numeric: tabular-nums; }
+.tile .v { display: block; margin-top: 3px; font: var(--weight-semibold) var(--text-stat)/var(--leading-stat) var(--font-mono); font-variant-numeric: tabular-nums; }
 .tile .n { display: block; margin-top: 2px; color: var(--color-text-subtle); font-size: var(--text-sm); }
 
 .note { color: var(--color-text-subtle); font-size: var(--text-md); max-width: 80ch; margin: var(--space-3) 0 0; }
 
 /* ---------------------------------------------------------------- panels */
 .panel { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xl); padding: var(--space-4) var(--space-5); margin-top: var(--space-6); }
-.panel h2 { margin: 0 0 2px; font-size: var(--text-body); }
-.panel h3 { margin: var(--space-5) 0 var(--space-2); font-size: var(--text-md); color: var(--color-text-muted); }
+.panel h2 { margin: 0 0 var(--space-2); font: var(--weight-display) var(--text-xl)/var(--leading-heading) var(--font-display); letter-spacing: -0.01em; }
+.panel h3 { margin: var(--space-5) 0 var(--space-2); font: var(--weight-display) var(--text-body) var(--font-display); color: var(--color-text-muted); }
 .panel .sub { margin: 0 0 var(--space-4); color: var(--color-text-muted); font-size: var(--text-md); max-width: 76ch; }
 .panel p { font-size: var(--text-base); color: var(--color-text-muted); max-width: 76ch; }
 .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: var(--space-6); }
@@ -162,7 +168,7 @@ footer a { color: inherit; }
 </style>
 </head>
 
-<body class="viz-root" data-palette="#2a78d6">
+<body class="viz-root" data-palette="#95bf8b">
 <main>
 
 <div class="head">
@@ -373,7 +379,7 @@ var MODULES = [
   { name: 'tools/refresh_figures.py',       lines: 233, stmts: 124, missed:  0, does: 'rewrites the figures on this page from a real run' },
   { name: 'notify/mailer.py',               lines: 280, stmts: 122, missed:  0, does: 'transport: SMTP, the background queue, the delivery log' },
   { name: 'core/database.py',               lines: 559, stmts: 117, missed:  0, does: 'one interface over SQLite and Postgres' },
-  { name: 'scripts/login_page.py',          lines: 431, stmts: 101, missed:  0, does: 'a standalone sign-in demo server with its own database' },
+  { name: 'scripts/login_page.py',          lines: 434, stmts: 101, missed:  0, does: 'a standalone sign-in demo server with its own database' },
   { name: 'routes/availability_routes.py',  lines: 177, stmts: 100, missed:  0, does: 'provider hours and blocked dates; the public slot lookup' },
   { name: 'routes/coffee_routes.py',        lines: 206, stmts:  99, missed:  0, does: 'invites for the host, booking for the guest' },
   { name: 'domain/calendar_logic.py',       lines: 212, stmts:  90, missed:  0, does: 'the free-slot engine' },
@@ -383,9 +389,9 @@ var MODULES = [
   { name: 'routes/appointment_routes.py',   lines: 169, stmts:  84, missed:  0, does: 'book, list, cancel, complete' },
   { name: 'scripts/seed_luke.py',           lines: 278, stmts:  80, missed:  0, does: 'seeds a provider with hours and a catalogue' },
   { name: 'tools/refresh_pound_rates.py',   lines: 131, stmts:  72, missed:  0, does: 'refreshes the ECB rate history the pound wallet reads' },
-  { name: 'notify/email_render.py',         lines: 223, stmts:  71, missed:  0, does: 'how a message is laid out — text and HTML from one description' },
+  { name: 'notify/email_render.py',         lines: 224, stmts:  71, missed:  0, does: 'how a message is laid out — text and HTML from one description' },
   { name: 'routes/offering_routes.py',      lines: 135, stmts:  70, missed:  0, does: 'catalogue CRUD for the owner, browse for everyone' },
-  { name: 'tools/build_planner.py',         lines: 175, stmts:  56, missed:  0, does: 'inlines the planner into one file that cannot reach the network' },
+  { name: 'tools/build_planner.py',         lines: 197, stmts:  66, missed:  0, does: 'inlines the planner into one file that cannot reach the network' },
   { name: 'routes/auth_routes.py',          lines:  95, stmts:  55, missed:  0, does: 'register, login, me' },
   { name: 'app.py',                         lines:  87, stmts:  51, missed:  0, does: 'the factory and the blueprint registration' },
   { name: 'accounts/auth.py',               lines:  87, stmts:  49, missed:  0, does: 'JWTs, and the two decorators that guard every route' },
@@ -446,7 +452,7 @@ var TESTS = [
   { file: 'test_seed_scripts.py',         n:  8, of: 'the seed scripts, run twice against a throwaway database' }
 ];
 
-var TEST_LINES = 8851;
+var TEST_LINES = 8955;
 
 /* Which interpreter produced the statement counts above. It matters: coverage
  * counts a `with` block or a multi-line call differently between versions, so
