@@ -17,13 +17,17 @@
     /* spacing: --space-N is N x 4px */
     --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--space-14:56px;
     /* typography */
-    --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    --font-mono:ui-monospace,"SF Mono","Cascadia Mono","Segoe UI Mono",Consolas,"Liberation Mono",monospace;
-    --text-micro:9.5px;--text-3xs:10px;--text-2xs:10.5px;--text-xs:11px;--text-label:11.5px;--text-sm:12px;
-    --text-control:12.5px;--text-md:13px;--text-lg:14.5px;--text-body:15px;--text-xl:17px;
-    --text-display-sm:27px;--text-display:30px;
+    /* self-hosted (fonts.css, inlined by tools/build_planner.py); every stack ends at the generic family */
+    --font-display:"Bricolage Grotesque",sans-serif;
+    --font-sans:"IBM Plex Sans",sans-serif;
+    --font-mono:"IBM Plex Mono",monospace;
+    /* the 3x scale (DESIGN.md); the calendar keeps its own dense steps between them */
+    --text-sm:13px;--text-base:16px;--text-xl:48px;--text-display:clamp(64px,14vw,144px);
+    --text-micro:9.5px;--text-3xs:10px;--text-2xs:10.5px;--text-xs:11px;--text-label:11.5px;
+    --text-control:12.5px;--text-md:13px;--text-lg:14.5px;--text-body:15px;--text-count:17px;
+    --text-display-sm:27px;
     --leading-none:1;--leading-tight:1.3;--leading-snug:1.35;--leading-list:1.45;--leading-body:1.55;--leading-relaxed:1.6;
-    --weight-regular:400;--weight-semibold:600;--weight-bold:700;
+    --weight-regular:400;--weight-semibold:600;--weight-bold:700;--weight-display:800;
     --tracking-tight:-.02em;--tracking-mono:.02em;--tracking-label:.04em;
   }
 
@@ -31,52 +35,56 @@
      an <html> with no theme class or an unknown one. */
   :where(:root),.theme-dark{
     color-scheme:dark;
-    --color-bg:#06090f;
-    --color-surface:#0c1119;
-    --color-surface-subtle:#111a25;   /* day cells, fields */
-    --color-surface-past:#090d13;     /* a day that has gone */
-    --color-border:#1c2836;
-    --color-border-strong:#54697f;    /* form-field edges, 3:1 (was #2d4054, 1.78:1) */
-    --color-text-primary:#dce6f0;
-    --color-text-muted:#8296ab;
-    --color-text-subtle:#7d90a4;      /* was #586a7c: 3.14:1 on a day cell */
-    --color-accent:#22d3ee;
-    --color-accent-hover:#67e8f9;
-    --color-accent-subtle:#0a2430;    /* selected day, the edited event */
-    --color-text-on-accent:#04080d;
-    --color-danger:#fb7185;
-    --color-type-meeting:#22d3ee;     /* event kinds: dots and strips beside text */
-    --color-type-match:#5b8cf7;
-    --color-type-class:#34d399;
-    --color-type-personal:#fbbf24;
-    --color-type-event:#a78bfa;
-    --color-swatch-edge:rgba(255,255,255,.14);
-    --color-scrim:rgba(6,9,15,.82);
+    --color-bg:#101b21;
+    --color-surface:#19252c;
+    --color-surface-subtle:#202d35;   /* day cells, fields */
+    --color-surface-past:#1a2024;     /* a day that has gone */
+    --color-border:#2c3a42;
+    --color-border-strong:#60727c;    /* the palette's strong edge: 3:1 on the page */
+    --color-border-control:#697c86;   /* form-field and checkbox edges: 3:1 on every surface */
+    --color-text-primary:#e1e9ee;
+    --color-text-muted:#acbac2;
+    --color-text-subtle:#97a7b1;
+    --color-accent:#95bf8b;
+    --color-accent-hover:#aed4a6;
+    --color-accent-subtle:#283824;
+    --color-accent-wash:#222e1f;      /* selected day, the edited event: every text colour reads on it */
+    --color-text-on-accent:#131e11;
+    --color-danger:#df7f78;
+    --color-type-meeting:#298e98;     /* event kinds: dots and strips beside text, 3:1 on every cell */
+    --color-type-match:#5884b5;
+    --color-type-class:#618c58;
+    --color-type-personal:#9a7d3d;
+    --color-type-event:#ab6e90;
+    --color-swatch-edge:rgba(225,233,238,.18);
+    --color-scrim:rgba(16,27,33,.82);
     --icon-moon:none;--icon-sun:inline;
   }
   .theme-light{
     color-scheme:light;
-    --color-bg:#f2f5f8;
-    --color-surface:#ffffff;
-    --color-surface-subtle:#edf1f5;
-    --color-surface-past:#e3e8ee;
-    --color-border:#d3dbe4;
-    --color-border-strong:#7b8898;
-    --color-text-primary:#0f1a24;
-    --color-text-muted:#3f5064;
-    --color-text-subtle:#4f6074;
-    --color-accent:#0b6b85;
-    --color-accent-hover:#155e75;
-    --color-accent-subtle:#d7f1f7;
-    --color-text-on-accent:#ffffff;
-    --color-danger:#be123c;
-    --color-type-meeting:#0891b2;
-    --color-type-match:#3b6fe0;
-    --color-type-class:#059669;
-    --color-type-personal:#d97706;
-    --color-type-event:#7c3aed;
-    --color-swatch-edge:rgba(15,26,36,.2);
-    --color-scrim:rgba(15,26,36,.45);
+    --color-bg:#eff7fc;
+    --color-surface:#f8fcff;
+    --color-surface-subtle:#e4eff5;   /* day cells, fields */
+    --color-surface-past:#edf2f4;     /* a day that has gone */
+    --color-border:#d1dde4;
+    --color-border-strong:#7d8f9a;    /* the palette's strong edge: 3:1 on the page */
+    --color-border-control:#788a95;   /* form-field and checkbox edges: 3:1 on every surface */
+    --color-text-primary:#1e282e;
+    --color-text-muted:#4c5e68;
+    --color-text-subtle:#5a6c77;
+    --color-accent:#4e7545;
+    --color-accent-hover:#3a5d32;
+    --color-accent-subtle:#d9ebd5;
+    --color-accent-wash:#e9f5e6;      /* selected day, the edited event: every text colour reads on it */
+    --color-text-on-accent:#f7fcf5;
+    --color-danger:#a83634;
+    --color-type-meeting:#2d909b;     /* event kinds: dots and strips beside text, 3:1 on every cell */
+    --color-type-match:#5b87b9;
+    --color-type-class:#648e5a;
+    --color-type-personal:#9d8040;
+    --color-type-event:#af7194;
+    --color-swatch-edge:rgba(30,40,46,.24);
+    --color-scrim:rgba(30,40,46,.45);
     --icon-moon:inline;--icon-sun:none;
   }
 
@@ -105,10 +113,10 @@
 
   button{font:inherit;cursor:pointer;border:1px solid transparent;transition:color .12s,border-color .12s,background .12s}
   .ghost{background:transparent;border-color:var(--color-border);color:var(--color-text-muted);padding:var(--space-1) var(--space-3);min-width:32px;font-size:var(--text-control);margin-left:-1px}
-  .ghost:hover{border-color:var(--color-border-strong);color:var(--color-text-primary)}
+  .ghost:hover{border-color:var(--color-border-control);color:var(--color-text-primary)}
   .primary{background:var(--color-accent);color:var(--color-text-on-accent);border:none;padding:var(--space-2) var(--space-4);font-size:var(--text-md);font-weight:var(--weight-semibold)}
   .primary:hover{background:var(--color-accent-hover)}
-  .quiet{background:transparent;border:1px solid var(--color-border-strong);color:var(--color-text-muted);padding:var(--space-2) var(--space-3);font-size:var(--text-control)}
+  .quiet{background:transparent;border:1px solid var(--color-border-control);color:var(--color-text-muted);padding:var(--space-2) var(--space-3);font-size:var(--text-control)}
   .quiet:hover{color:var(--color-accent);border-color:var(--color-accent)}
   .linkbtn{background:none;border:none;color:var(--color-text-subtle);padding:var(--space-2) 0 0;font-size:var(--text-sm);text-decoration:underline;text-underline-offset:3px}
   .linkbtn:hover{color:var(--color-text-primary)}
@@ -118,7 +126,7 @@
      a dot, and it drops the underline, so the state is the first thing you
      see rather than something to read. */
   #notifyBtn[aria-pressed="true"]{color:var(--color-accent);font-weight:var(--weight-semibold);
-      background:var(--color-accent-subtle);border:1px solid var(--color-accent);
+      background:var(--color-accent-wash);border:1px solid var(--color-accent);
       padding:var(--space-1) var(--space-2);text-decoration:none}
   #notifyBtn[aria-pressed="true"]::before{content:"\25cf  ";font-size:var(--text-3xs)}
   #notifyBtn[aria-pressed="true"]:hover{color:var(--color-accent)}
@@ -129,19 +137,19 @@
   .main{display:flex;flex-direction:column;gap:var(--space-4);min-width:0}
   .card{background:var(--color-surface);border:1px solid var(--color-border);padding:var(--space-4)}
   .side{display:flex;flex-direction:column;gap:var(--space-5)}
-  .cardtitle{margin:0 0 var(--space-3);font-size:var(--text-sm);font-weight:var(--weight-semibold);color:var(--color-text-subtle);display:flex;align-items:baseline;gap:var(--space-2)}
-  .count{font:var(--text-xs) var(--font-mono);color:var(--color-text-subtle);font-weight:var(--weight-regular)}
+  .cardtitle{margin:0 0 var(--space-3);font-family:var(--font-display);font-size:var(--text-sm);font-weight:var(--weight-display);color:var(--color-text-subtle);display:flex;align-items:baseline;gap:var(--space-2)}
+  .count{font:var(--text-xs) var(--font-mono);color:var(--color-text-subtle);font-weight:var(--weight-regular);font-variant-numeric:tabular-nums}
 
   /* ---------- countdown (compact, to leave the list room) ---------- */
   .cdcard{padding:var(--space-4) var(--space-4)}
   .cdcard .cardtitle{margin-bottom:var(--space-2)}
   .cdrow{display:flex;align-items:baseline;gap:var(--space-2)}
-  .bignum{font:var(--weight-semibold) var(--text-display)/var(--leading-none) var(--font-mono);letter-spacing:var(--tracking-tight);color:var(--color-accent);font-variant-numeric:tabular-nums}
+  .bignum{font:var(--weight-semibold) var(--text-xl)/var(--leading-none) var(--font-mono);letter-spacing:var(--tracking-tight);color:var(--color-accent);font-variant-numeric:tabular-nums}
   .cdlabel{margin:0;font-size:var(--text-sm);color:var(--color-text-muted)}
   .bar{height:3px;background:var(--color-surface-subtle);margin:var(--space-3) 0 var(--space-2)}
   .bar i{display:block;height:100%;background:var(--color-accent);transition:width .3s ease}
-  .cdsub{margin:0;font:var(--text-2xs) var(--font-mono);color:var(--color-text-subtle)}
-  .cdopen kbd{font:var(--text-3xs) var(--font-mono);border:1px solid var(--color-border-strong);
+  .cdsub{margin:0;font:var(--text-2xs) var(--font-mono);font-variant-numeric:tabular-nums;color:var(--color-text-subtle)}
+  .cdopen kbd{font:var(--text-3xs) var(--font-mono);border:1px solid var(--color-border-control);
     padding:1px var(--space-1);color:var(--color-text-muted);text-decoration:none}
 
   /* ---------- countdown overlay ---------- */
@@ -150,7 +158,7 @@
   .cdoverlay{position:fixed;inset:0;z-index:40;display:flex;
     align-items:center;justify-content:center;padding:var(--space-6);
     background:var(--color-scrim)}
-  .cdpanel{background:var(--color-surface);border:1px solid var(--color-border-strong);
+  .cdpanel{background:var(--color-surface);border:1px solid var(--color-border-control);
     padding:var(--space-4) var(--space-5) var(--space-4);width:min(1000px,100%);max-height:88vh;
     display:flex;flex-direction:column}
   .cdhead{display:flex;align-items:center;justify-content:space-between;
@@ -163,7 +171,7 @@
     grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
   .cdbox{border:1px solid var(--color-border);background:var(--color-surface-subtle);
     padding:var(--space-2) var(--space-2) var(--space-2);display:flex;flex-direction:column;gap:1px;min-width:0}
-  .cdbox .n{font:var(--weight-semibold) var(--text-xl)/var(--leading-none) var(--font-mono);letter-spacing:var(--tracking-tight);
+  .cdbox .n{font:var(--weight-semibold) var(--text-count)/var(--leading-none) var(--font-mono);letter-spacing:var(--tracking-tight);
     font-variant-numeric:tabular-nums;color:var(--color-accent)}
   .cdbox .d{font:var(--text-micro) var(--font-mono);color:var(--color-text-muted);white-space:nowrap}
   /* The dot takes its colour from the same .c-* / .m-* classes the chips and
@@ -176,7 +184,7 @@
     text-overflow:ellipsis;white-space:nowrap}
   /* Today and the days gone read differently, and not by colour alone --
      today is outlined and the past is dimmed. */
-  .cdbox.now{border-color:var(--color-accent);background:var(--color-accent-subtle)}
+  .cdbox.now{border-color:var(--color-accent);background:var(--color-accent-wash)}
   .cdbox.now .n{color:var(--color-accent)}
   .cdbox.gone{opacity:.42}
   .cdbox.gone .n{color:var(--color-text-muted)}
@@ -204,13 +212,13 @@
   .day.past .dnum{color:var(--color-text-subtle)}
   .day.past .chip,.day.past .marks{opacity:.4;filter:grayscale(.85)}
   .day.outside{background:transparent;cursor:default}
-  .day:hover{border-color:var(--color-border-strong)}
-  .day.selected,.day.selected:hover{border-color:var(--color-accent);background:var(--color-accent-subtle)}
+  .day:hover{border-color:var(--color-border-control)}
+  .day.selected,.day.selected:hover{border-color:var(--color-accent);background:var(--color-accent-wash)}
   .day.selected .dnum{color:var(--color-text-primary)}
   .day.selected .chip{opacity:1;filter:none}
   .day:focus-visible{outline:1px solid var(--color-accent);outline-offset:1px}
 
-  .dnum{font:var(--text-sm) var(--font-mono);color:var(--color-text-muted);display:flex;align-items:center}
+  .dnum{font:var(--text-sm) var(--font-mono);font-variant-numeric:tabular-nums;color:var(--color-text-muted);display:flex;align-items:center}
   /* square marker for today, not a circle */
   .day.today .dnum .n{
     background:var(--color-accent);color:var(--color-text-on-accent);font-weight:var(--weight-bold);
@@ -232,12 +240,15 @@
   .m-task{background:var(--color-type-class)}   /* legacy events saved before "class" replaced "task" */
   /* pick-your-own palette. These are data, not theme: the colour somebody chose
      for an event is stored with it, so it stays the same colour in every theme.
-     Each one only ever marks a dot or a strip beside the event's own text. */
-  .c-cyan{background:#22d3ee}   .c-blue{background:#5b8cf7}
-  .c-violet{background:#a78bfa} .c-green{background:#34d399}
-  .c-amber{background:#fbbf24}  .c-orange{background:#fb923c}
-  .c-pink{background:#f472b6}   .c-red{background:#fb7185}
-  .c-slate{background:#8296ab}
+     Each one only ever marks a dot or a strip beside the event's own text.
+     All nine sit at one luminance, so each is 3:1 on every cell in both
+     themes, and they differ by hue. "violet" is a stored key, so it keeps
+     its name; its colour is a dusty mauve, outside the purple band. */
+  .c-cyan{background:#0b8c97}   .c-blue{background:#4d7fb5}
+  .c-violet{background:#a66293} .c-green{background:#5c8c52}
+  .c-amber{background:#a1812a}  .c-orange{background:#b96d34}
+  .c-pink{background:#bc6f81}   .c-red{background:#bb574f}
+  .c-slate{background:#70818b}
 
   .swatches{display:flex;gap:var(--space-2);align-items:center}
   .sw{width:18px;height:18px;padding:0;border:1px solid var(--color-swatch-edge);cursor:pointer;flex:0 0 auto}
@@ -246,16 +257,16 @@
   .sw:focus-visible{outline:2px solid var(--color-text-primary);outline-offset:2px}
 
   /* ---------- expanded day view ---------- */
-  .dayview{border-color:var(--color-border-strong)}
+  .dayview{border-color:var(--color-border-control)}
   .cardhead{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-2);margin-bottom:var(--space-4)}
-  .dvtitle{margin:0;font-size:var(--text-body);font-weight:var(--weight-semibold)}
+  .dvtitle{margin:0;font-family:var(--font-display);font-size:var(--text-body);font-weight:var(--weight-display)}
   .dvtitle span{color:var(--color-text-subtle);font:var(--text-xs) var(--font-mono);font-weight:var(--weight-regular);margin-left:var(--space-2)}
   /* Events take the wider column on a wide screen: they are the content,
      and the timeline beside them is a picture of it. 1.3/1 rather than 1/1
      -- enough that event titles stop wrapping, not so much that the hour
      labels crowd. Collapses to one column below 900px, further down. */
   .dvgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:var(--space-6)}
-  .colhead{margin:0 0 var(--space-2);font-size:var(--text-label);font-weight:var(--weight-semibold);color:var(--color-text-subtle)}
+  .colhead{margin:0 0 var(--space-2);font-family:var(--font-display);font-size:var(--text-label);font-weight:var(--weight-display);color:var(--color-text-subtle)}
   .colhead.sp{margin-top:var(--space-6)}
 
   /* Setup: the two things the file cannot know about you. Outlined while
@@ -299,7 +310,7 @@
   .ev:last-child,.todo:last-child{border-bottom:none}
   .ev .time{font:var(--text-xs) var(--font-mono);font-variant-numeric:tabular-nums;color:var(--color-text-muted);flex:0 0 auto;min-width:92px}
   .ev .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-md)}
-  .ev.editing{background:var(--color-accent-subtle);box-shadow:inset 2px 0 0 var(--color-accent)}
+  .ev.editing{background:var(--color-accent-wash);box-shadow:inset 2px 0 0 var(--color-accent)}
   .edit{all:unset;cursor:pointer;color:var(--color-text-subtle);font:var(--text-2xs) var(--font-mono);padding:2px var(--space-1);flex:0 0 auto}
   .edit:hover{color:var(--color-accent)}
   .edit:focus-visible{outline:1px solid var(--color-accent)}
@@ -327,7 +338,7 @@
   #evType{flex:0 0 108px}
   input[type=text],input[type=time],select{
     font:var(--text-md) var(--font-mono);width:100%;min-width:0;padding:var(--space-2) var(--space-2);color:var(--color-text-primary);
-    background:var(--color-surface-subtle);border:1px solid var(--color-border-strong);
+    background:var(--color-surface-subtle);border:1px solid var(--color-border-control);
   }
   input::placeholder{color:var(--color-text-subtle)}
   input:focus,select:focus{outline:none;border-color:var(--color-accent)}
@@ -338,7 +349,7 @@
   /* square checkboxes (native ones round themselves) */
   input[type=checkbox]{
     appearance:none;-webkit-appearance:none;margin:0;flex:0 0 auto;cursor:pointer;position:relative;
-    width:14px;height:14px;background:transparent;border:1px solid var(--color-border-strong);
+    width:14px;height:14px;background:transparent;border:1px solid var(--color-border-control);
   }
   input[type=checkbox]:hover{border-color:var(--color-accent)}
   input[type=checkbox]:checked{background:var(--color-accent);border-color:var(--color-accent)}

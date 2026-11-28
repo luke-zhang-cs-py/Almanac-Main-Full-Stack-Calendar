@@ -38,7 +38,9 @@ DB_PATH = os.environ.get("DB_PATH", os.path.join(_ROOT, "login_users.db"))
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 ALLOWED_ROLES = ("client", "provider")
 
-app = Flask(__name__)
+# The repository's static/ folder rather than scripts/static, so the page
+# loads the same self-hosted type as the app (/static/fonts.css).
+app = Flask(__name__, static_folder=os.path.join(_ROOT, "static"))
 app.config["SECRET_KEY"] = SECRET_KEY
 
 
@@ -195,14 +197,15 @@ PAGE_HTML = """<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Almanac — Sign in</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/static/fonts.css">
 <style>
   :root {
-    --ink: #12161d; --panel: #1b2230; --panel-alt: #232c3d; --border: #2c3547;
-    --parchment: #ece6d6; --parchment-dim: #c9c3b2; --muted: #8d93a3;
-    --brass: #d9a441; --brass-strong: #f0bd5c; --teal: #4fa396; --teal-strong: #6fc0b3;
-    --clay: #c1573f; --clay-strong: #dd7057;
-    --font-display: 'Fraunces', serif; --font-body: 'Inter', system-ui, sans-serif; --font-mono: 'IBM Plex Mono', monospace;
+    /* the app's dark theme (static/css/style.css): slate and fern */
+    --ink: #101b21; --panel: #19252c; --panel-alt: #202d35; --border: #2c3a42; --edge: #697c86;
+    --parchment: #e1e9ee; --parchment-dim: #acbac2; --muted: #97a7b1;
+    --fern: #95bf8b; --fern-strong: #aed4a6; --teal: #3f8588; --teal-strong: #65a4a7;
+    --clay-strong: #df7f78; --on-fern: #131e11;
+    --font-display: "Bricolage Grotesque", sans-serif; --font-body: "IBM Plex Sans", sans-serif; --font-mono: "IBM Plex Mono", monospace;
     --radius-s: 6px; --radius-m: 10px; --radius-l: 16px;
     --shadow-card: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
   }
@@ -210,22 +213,22 @@ PAGE_HTML = """<!DOCTYPE html>
   html, body {
     margin: 0; padding: 0; background: var(--ink); color: var(--parchment);
     font-family: var(--font-body); min-height: 100vh;
-    background-image: radial-gradient(circle at 15% 0%, rgba(217, 164, 65, 0.06), transparent 45%),
-                       radial-gradient(circle at 85% 100%, rgba(79, 163, 150, 0.06), transparent 45%);
+    background-image: radial-gradient(circle at 15% 0%, rgba(149, 191, 139, 0.05), transparent 45%),
+                       radial-gradient(circle at 85% 100%, rgba(63, 133, 136, 0.05), transparent 45%);
   }
   button, input { font-family: inherit; }
-  ::selection { background: var(--brass); color: var(--ink); }
-  button:focus-visible, input:focus-visible { outline: 2px solid var(--brass-strong); outline-offset: 2px; }
+  ::selection { background: var(--fern); color: var(--on-fern); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--fern-strong); outline-offset: 2px; }
   .hidden { display: none !important; }
   #auth-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem 1rem; }
   .brand { display: flex; align-items: baseline; gap: 0.5rem; }
-  .brand .mark { font-family: var(--font-display); font-weight: 700; font-size: 1.4rem; color: var(--brass-strong); }
+  .brand .mark { font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; color: var(--fern-strong); }
   .brand .mark::after { content: '·'; color: var(--teal-strong); margin-left: 2px; }
   .brand.sub { font-family: var(--font-mono); font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.14em; }
   .ledger { width: min(880px, 100%); display: grid; grid-template-columns: 1fr 1.1fr; border-radius: var(--radius-l); overflow: hidden; box-shadow: var(--shadow-card); border: 1px solid var(--border); }
-  .ledger-cover { background: linear-gradient(160deg, #1a2130, #0e1218 85%); padding: 2.75rem 2.25rem; display: flex; flex-direction: column; justify-content: space-between; position: relative; border-right: 1px dashed var(--border); }
-  .ledger-cover::before { content: ''; position: absolute; inset: 14px; border: 1px solid rgba(217, 164, 65, 0.18); border-radius: 10px; pointer-events: none; }
-  .ledger-cover h1 { font-family: var(--font-display); font-size: 2.1rem; line-height: 1.15; margin: 1.5rem 0 0.75rem; color: var(--parchment); }
+  .ledger-cover { background: linear-gradient(160deg, #19252c, #0a1419 85%); padding: 2.75rem 2.25rem; display: flex; flex-direction: column; justify-content: space-between; position: relative; border-right: 1px dashed var(--border); }
+  .ledger-cover::before { content: ''; position: absolute; inset: 14px; border: 1px solid rgba(149, 191, 139, 0.18); border-radius: 10px; pointer-events: none; }
+  .ledger-cover h1 { font-family: var(--font-display); font-weight: 800; font-size: 48px; line-height: 1; margin: 1.5rem 0 0.75rem; color: var(--parchment); }
   .ledger-cover p { color: var(--parchment-dim); font-size: 0.95rem; line-height: 1.55; max-width: 30ch; }
   .ledger-cover .roles { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 2rem; font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
   .ledger-cover .roles span.tag { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 0.5rem; }
@@ -233,23 +236,23 @@ PAGE_HTML = """<!DOCTYPE html>
   .tabs { display: flex; gap: 1.5rem; margin-bottom: 1.75rem; border-bottom: 1px solid var(--border); }
   .tab { background: none; border: none; color: var(--muted); font-size: 0.95rem; font-weight: 600; padding: 0.5rem 0 0.9rem; cursor: pointer; position: relative; }
   .tab.active { color: var(--parchment); }
-  .tab.active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--brass-strong); }
+  .tab.active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--fern-strong); }
   .field { margin-bottom: 1.1rem; }
   .field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 0.4rem; text-transform: uppercase; letter-spacing: 0.06em; }
-  .field input { width: 100%; background: var(--panel-alt); border: 1px solid var(--border); border-radius: var(--radius-s); color: var(--parchment); padding: 0.65rem 0.75rem; font-size: 0.95rem; }
-  .field input:focus { border-color: var(--brass); }
+  .field input { width: 100%; background: var(--panel-alt); border: 1px solid var(--edge); border-radius: var(--radius-s); color: var(--parchment); padding: 0.65rem 0.75rem; font-size: 0.95rem; }
+  .field input:focus { border-color: var(--fern); }
   .role-picker { display: flex; gap: 0.6rem; }
-  .role-picker label { flex: 1; border: 1px solid var(--border); border-radius: var(--radius-s); padding: 0.55rem 0.5rem; text-align: center; font-size: 0.82rem; cursor: pointer; color: var(--muted); }
+  .role-picker label { flex: 1; border: 1px solid var(--edge); border-radius: var(--radius-s); padding: 0.55rem 0.5rem; text-align: center; font-size: 0.82rem; cursor: pointer; color: var(--muted); }
   .role-picker input { display: none; }
-  .role-picker label:has(input:checked) { border-color: var(--brass); background: rgba(217,164,65,0.08); color: var(--parchment); }
+  .role-picker label:has(input:checked) { border-color: var(--fern); background: rgba(149,191,139,0.08); color: var(--parchment); }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border: none; border-radius: var(--radius-s); padding: 0.7rem 1.2rem; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: transform 0.08s ease, filter 0.15s ease; }
   .btn:active { transform: translateY(1px); }
-  .btn-primary { background: var(--brass); color: #201505; width: 100%; }
+  .btn-primary { background: var(--fern); color: var(--on-fern); width: 100%; }
   .btn-primary:hover { filter: brightness(1.08); }
   .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
   .form-msg { font-size: 0.85rem; padding: 0.6rem 0.8rem; border-radius: var(--radius-s); margin-bottom: 1rem; }
-  .form-msg.error { background: rgba(193,87,63,0.15); color: var(--clay-strong); }
-  .form-msg.success { background: rgba(79,163,150,0.15); color: var(--teal-strong); }
+  .form-msg.error { background: rgba(223,127,120,0.15); color: var(--clay-strong); }
+  .form-msg.success { background: rgba(63,133,136,0.15); color: var(--teal-strong); }
   @media (max-width: 860px) { .ledger { grid-template-columns: 1fr; } .ledger-cover { display: none; } }
 </style>
 </head>
@@ -265,7 +268,7 @@ PAGE_HTML = """<!DOCTYPE html>
         <div class="roles">
           <div><span class="tag" style="background:var(--muted)"></span>Client — books open slots</div>
           <div><span class="tag" style="background:var(--teal)"></span>Provider — sets weekly hours</div>
-          <div><span class="tag" style="background:var(--brass)"></span>Admin — oversees the whole book</div>
+          <div><span class="tag" style="background:var(--fern)"></span>Admin — oversees the whole book</div>
         </div>
       </div>
       <span class="brand sub">v1 · secure · self-hosted</span>

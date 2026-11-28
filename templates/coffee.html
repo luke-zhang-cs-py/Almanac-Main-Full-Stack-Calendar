@@ -4,10 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Coffee chat — Almanac</title>
-<meta name="theme-color" content="#12161d">
+<meta name="theme-color" content="#101b21">
 <!-- class="theme-dark" themes the page with no JavaScript; this only restores a theme
      picked earlier, before first paint, from the key the whole site shares. -->
 <script>try { var t = localStorage.getItem('theme'); if (/^[a-z]+$/.test(t)) document.documentElement.classList.replace('theme-dark', 'theme-' + t); } catch (e) {}</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='fonts.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 <style>
   /* Built from the same tokens as the app (static/css/style.css) so this page
@@ -17,8 +18,8 @@
   .cc-wrap { max-width: 720px; margin: 0 auto; padding: var(--space-12) var(--space-6) var(--space-18); }
   .cc-top { display: flex; justify-content: flex-end; margin-bottom: var(--space-4); }
   .cc-head { margin-bottom: var(--space-7); }
-  .cc-head h1 { font-family: var(--font-display); font-size: var(--text-4xl);
-    margin: 0 0 var(--space-3); color: var(--color-text-primary); letter-spacing: var(--tracking-snug); }
+  .cc-head h1 { font-family: var(--font-display); font-size: var(--text-xl); font-weight: var(--weight-display);
+    line-height: var(--leading-none); margin: 0 0 var(--space-4); color: var(--color-text-primary); letter-spacing: var(--tracking-snug); }
   .cc-head p { color: var(--color-text-muted); font-size: var(--text-lg); line-height: 1.6;
     margin: 0 0 var(--space-2); }
   .cc-quote { border-left: 2px solid var(--color-accent); padding-left: var(--space-4);
@@ -32,9 +33,10 @@
     padding: var(--space-4) var(--space-5); margin-top: var(--space-5); }
   .cc-offer .top { display: flex; justify-content: space-between;
     align-items: baseline; gap: var(--space-4); flex-wrap: wrap; }
-  .cc-offer h3 { margin: 0; font-size: var(--text-xl); color: var(--color-text-primary);
-    font-family: var(--font-display); font-weight: var(--weight-semibold); }
-  .cc-price { font-family: var(--font-mono); font-size: var(--text-xl); font-weight: var(--weight-semibold);
+  .cc-offer h3 { margin: 0; font-size: var(--text-h3); color: var(--color-text-primary);
+    font-family: var(--font-display); font-weight: var(--weight-display); }
+  .cc-price { font-family: var(--font-mono); font-size: var(--text-h3); font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
     color: var(--color-accent-strong); white-space: nowrap; }
   .cc-price.free { color: var(--color-secondary); }
   .cc-offer .tags { display: flex; gap: var(--space-2); margin-top: var(--space-2); flex-wrap: wrap; }
@@ -50,7 +52,7 @@
   .cc-meta span { display: block; color: var(--color-text-subtle); font-size: var(--text-2xs);
     letter-spacing: var(--tracking-label); text-transform: uppercase; margin-bottom: 3px; }
   .cc-meta b { color: var(--color-text-primary); font-weight: var(--weight-semibold);
-    font-family: var(--font-mono); font-size: var(--text-sm); }
+    font-family: var(--font-mono); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 
   .cc-card { background: var(--color-surface); border: 1px solid var(--color-border);
     border-radius: var(--radius-l); padding: var(--space-6); margin-top: var(--space-6);
@@ -64,7 +66,7 @@
   .cc-slots { display: flex; flex-wrap: wrap; gap: var(--space-2); }
   .cc-slot { background: var(--color-surface-subtle); border: 1px solid var(--color-border);
     color: var(--color-text-primary); border-radius: var(--radius-s); padding: var(--space-2) var(--space-3);
-    font-family: var(--font-mono); font-size: var(--text-sm); cursor: pointer;
+    font-family: var(--font-mono); font-size: var(--text-sm); font-variant-numeric: tabular-nums; cursor: pointer;
     transition: border-color var(--duration) var(--ease), background var(--duration) var(--ease); }
   .cc-slot:hover { border-color: var(--color-accent); background: var(--color-surface-raised); }
   .cc-slot.sel { background: var(--color-accent); border-color: var(--color-accent);
@@ -74,7 +76,7 @@
   .cc-field label { display: block; font-size: var(--text-xs); color: var(--color-text-subtle);
     margin-bottom: var(--space-2); }
   .cc-field input, .cc-field textarea { width: 100%; background: var(--color-bg);
-    border: 1px solid var(--color-border-strong); color: var(--color-text-primary);
+    border: 1px solid var(--color-border-control); color: var(--color-text-primary);
     border-radius: var(--radius-s); padding: var(--space-3); font-size: var(--text-base);
     font-family: var(--font-sans); }
   .cc-field input:focus, .cc-field textarea:focus { outline: none;
@@ -86,7 +88,7 @@
     font-size: var(--text-base); cursor: pointer; font-family: var(--font-sans); }
   .cc-btn:hover:not(:disabled) { background: var(--color-accent-hover); }
   .cc-btn:disabled { opacity: .45; cursor: not-allowed; }
-  .cc-btn.ghost { background: transparent; border: 1px solid var(--color-border-strong);
+  .cc-btn.ghost { background: transparent; border: 1px solid var(--color-border-control);
     color: var(--color-text-muted); font-weight: var(--weight-semibold); }
   .cc-btn.ghost:hover { border-color: var(--color-accent); }
 
@@ -99,7 +101,7 @@
   .cc-msg.ok { background: var(--color-secondary-subtle); border: 1px solid var(--color-secondary-fill);
     color: var(--color-secondary); }
   .cc-done { text-align: center; padding: var(--space-8) var(--space-3); }
-  .cc-done h2 { font-family: var(--font-display); font-size: var(--text-3xl);
+  .cc-done h2 { font-family: var(--font-display); font-size: var(--text-3xl); font-weight: var(--weight-display);
     color: var(--color-text-primary); margin: 0 0 var(--space-3); text-transform: none;
     letter-spacing: 0; }
 </style>

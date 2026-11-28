@@ -4,13 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Almanac — Architecture overview</title>
-<meta name="theme-color" content="#12161d">
+<meta name="theme-color" content="#101b21">
 <!-- class="theme-dark" themes the page with no JavaScript; this only restores a theme picked
      earlier, before first paint. -->
 <script>try { var t = localStorage.getItem('theme'); if (/^[a-z]+$/.test(t)) document.documentElement.classList.replace('theme-dark', 'theme-' + t); } catch (e) {}</script>
+<link rel="stylesheet" href="fonts.css">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
-
 /* ======================================================================
    DESIGN TOKENS. One page, one file, so the tokens are inline.
    1. Theme-independent tokens (spacing, type, shape) live on :root.
@@ -28,14 +27,16 @@
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-7: 28px; --space-8: 32px; --space-10: 40px; --space-13: 52px; --space-14: 56px; --space-16: 64px; --space-20: 80px;
 
   /* typography */
-  --font-display: 'Fraunces', Georgia, serif;
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  --text-3xs: 0.65rem; --text-2xs: 0.7rem; --text-xs: 0.75rem; --text-sm: 0.8rem; --text-md: 0.85rem;
-  --text-base: 0.9rem; --text-lg: 0.95rem; --text-body: 15px; --text-xl: 1.05rem; --text-brand: 1.15rem;
-  --text-h2: 1.5rem; --text-stat: 2rem; --text-hero: clamp(2rem, 4.5vw, 3rem);
-  --leading-none: 1; --leading-display: 1.08; --leading-tight: 1.4; --leading-snug: 1.45; --leading-body: 1.55;
-  --weight-medium: 500; --weight-semibold: 600; --weight-display: 650; --weight-bold: 700;
+  --font-display: "Bricolage Grotesque", sans-serif;   /* self-hosted: fonts.css */
+  --font-sans: "IBM Plex Sans", sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+  --text-sm: 13px; --text-base: 16px; --text-xl: 48px; --text-display: clamp(64px, 14vw, 144px);   /* the 3x scale */
+  --text-3xs: 0.65rem; --text-2xs: 0.7rem; --text-xs: 0.75rem; --text-md: 0.85rem;
+  --text-lg: 0.95rem; --text-body: 15px; --text-lede: 1.05rem; --text-brand: 1.15rem;
+  --text-stat: 2rem;
+  --leading-none: 1; --leading-display: 0.95; --leading-tight: 1.4; --leading-snug: 1.45; --leading-body: 1.55;
+  --weight-medium: 500; --weight-semibold: 600; --weight-bold: 700;
+  --weight-light: 200; --weight-display: 800;   /* display type uses these two only */
   --tracking-tighter: -0.02em; --tracking-snug: -0.01em; --tracking-caps: 0.06em; --tracking-label: 0.1em;
   --tracking-wide: 0.12em; --tracking-wider: 0.14em; --tracking-widest: 0.16em;
 
@@ -49,74 +50,76 @@
    <html> with no theme class or an unknown one; any .theme-* block wins over it. */
 :where(:root), .theme-dark {
   color-scheme: dark;
-  --color-bg: #12161d;                /* ink: the page */
-  --color-surface: #1b2230;           /* cards, panels */
-  --color-surface-subtle: #232c3d;    /* fields, chips, provider cards */
-  --color-surface-raised: #29334a;    /* hover, toasts, window chips */
-  --color-surface-sunken: #0e1218;    /* sidebar, departure board */
-  --color-border: #2c3547;            /* separators */
-  --color-border-strong: #737c8f;     /* form-field edges: 3:1 on every surface */
-  --color-text-primary: #ece6d6;      /* parchment */
-  --color-text-muted: #c9c3b2;
-  --color-text-subtle: #9ea4b2;       /* labels, meta (was #8d93a3: 4.10:1 on raised) */
-  --color-accent: #d9a441;            /* brass: fills, selected edges */
-  --color-accent-hover: #f0bd5c;
-  --color-accent-strong: #f0bd5c;     /* brass as text: links, the mark, dates */
-  --color-accent-subtle: #3a3426;     /* brass-tinted badges that carry text */
-  --color-accent-wash: #20201f;       /* the faintest brass tint: banners, a selected card */
-  --color-text-on-accent: #201505;
-  --color-secondary: #6fc0b3;         /* teal as text: providers, success, GET */
-  --color-secondary-fill: #4fa396;    /* teal as a mark */
-  --color-secondary-subtle: #21383c;
-  --color-danger: #ea8670;            /* clay (was #dd7057: 3.92:1 on raised) */
-  --color-danger-subtle: #3d2a2b;
-  --color-warning: #fab219;           /* near a limit: always with words beside it */
-  --color-neutral-subtle: #2f3747;    /* queued / client badges */
-  --color-track: #2f3747;             /* the empty part of a meter */
-  --color-hover-wash: #1e2533;        /* a row under the pointer */
-  --color-topbar: rgba(18, 22, 29, 0.88);
-  --glow-accent: rgba(217, 164, 65, 0.06);
-  --glow-secondary: rgba(79, 163, 150, 0.06);
+  --color-bg: #101b21;                /* slate: the page */
+  --color-surface: #19252c;           /* cards, panels */
+  --color-surface-subtle: #202d35;    /* fields, chips, provider cards */
+  --color-surface-raised: #243139;    /* hover, toasts, window chips */
+  --color-surface-sunken: #0a1419;    /* sidebar, departure board */
+  --color-border: #2c3a42;            /* separators */
+  --color-border-strong: #60727c;     /* the palette's strong edge: 3:1 on the page */
+  --color-border-control: #697c86;    /* form-field and button edges: 3:1 on every surface */
+  --color-text-primary: #e1e9ee;
+  --color-text-muted: #acbac2;
+  --color-text-subtle: #97a7b1;       /* labels, meta */
+  --color-accent: #95bf8b;            /* fern: fills, selected edges */
+  --color-accent-hover: #aed4a6;
+  --color-accent-strong: #aed4a6;     /* fern as text: links, the mark, dates */
+  --color-accent-subtle: #283824;     /* fern-tinted badges that carry text */
+  --color-accent-wash: #1b2319;       /* the faintest fern tint: banners, a selected card */
+  --color-text-on-accent: #131e11;
+  --color-secondary: #65a4a7;         /* sea teal as text: providers, success, GET */
+  --color-secondary-fill: #3f8588;    /* sea teal as a mark */
+  --color-secondary-subtle: #1b3537;
+  --color-danger: #df7f78;
+  --color-danger-subtle: #412725;
+  --color-warning: #ca9c5a;           /* near a limit: always with words beside it */
+  --color-neutral-subtle: #2e3b43;    /* queued / client badges */
+  --color-track: #2e3b43;             /* the empty part of a meter */
+  --color-hover-wash: #162127;        /* a row under the pointer */
+  --color-topbar: rgba(16, 27, 33, 0.88);
+  --glow-accent: rgba(149, 191, 139, 0.05);
+  --glow-secondary: rgba(63, 133, 136, 0.05);
   --shadow-card: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
   --shadow-tip: 0 12px 28px -10px rgba(0, 0, 0, 0.7);
-  --color-series-new: #bb8d0c;        /* chart marks, 3:1 on the surface */
-  --color-series-existing: #0f9485;
+  --color-series-new: #5d8554;        /* chart marks, 3:1 on the surface */
+  --color-series-existing: #56818c;
   --icon-moon: none; --icon-sun: inline;   /* the toggle shows where it will take you */
 }
 .theme-light {
   color-scheme: light;
-  --color-bg: #f4efe3;
-  --color-surface: #fffdf7;
-  --color-surface-subtle: #f8f3e8;
-  --color-surface-raised: #efe8d8;
-  --color-surface-sunken: #e9e2d1;
-  --color-border: #ddd4bf;
-  --color-border-strong: #857c6a;
-  --color-text-primary: #12161d;
-  --color-text-muted: #3a4150;
-  --color-text-subtle: #595e6b;
-  --color-accent: #94650f;
-  --color-accent-hover: #7a520a;
-  --color-accent-strong: #7f560b;
-  --color-accent-subtle: #f5e8cc;
-  --color-accent-wash: #fbf4e4;
-  --color-text-on-accent: #ffffff;
-  --color-secondary: #1c6e62;
-  --color-secondary-fill: #2a8a7c;
-  --color-secondary-subtle: #dcefe9;
-  --color-danger: #a33a24;
-  --color-danger-subtle: #f7e2da;
-  --color-warning: #855700;
-  --color-neutral-subtle: #e8e3d8;
-  --color-track: #e8e3d8;
-  --color-hover-wash: #f6f0e2;
-  --color-topbar: rgba(244, 239, 227, 0.9);
-  --glow-accent: rgba(148, 101, 15, 0.06);
-  --glow-secondary: rgba(42, 138, 124, 0.06);
-  --shadow-card: 0 10px 30px -14px rgba(60, 45, 20, 0.25);
-  --shadow-tip: 0 12px 28px -10px rgba(60, 45, 20, 0.3);
-  --color-series-new: #a07808;
-  --color-series-existing: #0d7f72;
+  --color-bg: #eff7fc;
+  --color-surface: #f8fcff;
+  --color-surface-subtle: #e4eff5;
+  --color-surface-raised: #e6f1f7;
+  --color-surface-sunken: #eaf3f8;
+  --color-border: #d1dde4;
+  --color-border-strong: #7d8f9a;
+  --color-border-control: #788a95;
+  --color-text-primary: #1e282e;
+  --color-text-muted: #4c5e68;
+  --color-text-subtle: #5a6c77;
+  --color-accent: #4e7545;
+  --color-accent-hover: #3a5d32;
+  --color-accent-strong: #3a5d32;
+  --color-accent-subtle: #d9ebd5;
+  --color-accent-wash: #ecf6ea;
+  --color-text-on-accent: #f7fcf5;
+  --color-secondary: #327275;
+  --color-secondary-fill: #478c90;
+  --color-secondary-subtle: #d7eff0;
+  --color-danger: #a83634;
+  --color-danger-subtle: #fde2df;
+  --color-warning: #865c13;
+  --color-neutral-subtle: #e0eef5;
+  --color-track: #d9e5ec;
+  --color-hover-wash: #ebf4f9;
+  --color-topbar: rgba(239, 247, 252, 0.9);
+  --glow-accent: transparent;              /* no gradient on a white page */
+  --glow-secondary: transparent;
+  --shadow-card: 0 10px 30px -14px rgba(30, 40, 46, 0.25);
+  --shadow-tip: 0 12px 28px -10px rgba(30, 40, 46, 0.3);
+  --color-series-new: #638c5b;
+  --color-series-existing: #5d8893;
   --icon-moon: inline; --icon-sun: none;
 }
 
@@ -158,7 +161,7 @@ a { color: var(--color-accent-strong); }
 }
 .brand { display: flex; align-items: baseline; gap: var(--space-2); }
 .brand .mark {
-  font-family: var(--font-display); font-size: var(--text-brand); font-weight: var(--weight-bold);
+  font-family: var(--font-display); font-size: var(--text-brand); font-weight: var(--weight-display);
   color: var(--color-text-primary); letter-spacing: var(--tracking-snug);
 }
 .brand .mark::after { content: '·'; color: var(--color-secondary); margin-left: 2px; }
@@ -169,7 +172,7 @@ a { color: var(--color-accent-strong); }
 .topnav { display: flex; gap: var(--space-4); flex-wrap: wrap; margin-left: auto; }
 .theme-toggle {
   display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
-  padding: 0; flex: none; border-radius: var(--radius-s); border: 1px solid var(--color-border-strong);
+  padding: 0; flex: none; border-radius: var(--radius-s); border: 1px solid var(--color-border-control);
   background: var(--color-surface); color: var(--color-text-primary); cursor: pointer;
 }
 .theme-toggle:hover { border-color: var(--color-accent); }
@@ -187,11 +190,11 @@ a { color: var(--color-accent-strong); }
 /* ---------------------------------------------------------------- */
 header.page { padding: var(--space-14) 0 var(--space-10); }
 header.page h1 {
-  font-family: var(--font-display); font-weight: var(--weight-bold);
-  font-size: var(--text-hero); line-height: var(--leading-display);
+  font-family: var(--font-display); font-weight: var(--weight-light);
+  font-size: var(--text-display); line-height: var(--leading-display);
   margin: 0 0 var(--space-3); letter-spacing: var(--tracking-tighter);
 }
-header.page .lede { color: var(--color-text-muted); font-size: var(--text-xl); max-width: 62ch; margin: 0 0 var(--space-6); }
+header.page .lede { color: var(--color-text-muted); font-size: var(--text-lede); max-width: 62ch; margin: 0 0 var(--space-6); }
 .meta-line {
   display: flex; gap: var(--space-2) var(--space-6); flex-wrap: wrap;
   font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-text-subtle);
@@ -202,8 +205,8 @@ header.page .lede { color: var(--color-text-muted); font-size: var(--text-xl); m
 /* ---------------------------------------------------------------- */
 section { padding-top: var(--space-13); }
 h2 {
-  font-family: var(--font-display); font-size: var(--text-h2); font-weight: var(--weight-display);
-  margin: 0 0 var(--space-2); letter-spacing: var(--tracking-snug);
+  font-family: var(--font-display); font-size: var(--text-xl); font-weight: var(--weight-display);
+  line-height: var(--leading-none); margin: 0 0 var(--space-4); letter-spacing: var(--tracking-snug);
 }
 h2 .num {
   font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--color-accent-strong);
@@ -248,7 +251,7 @@ h2 .num {
   font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: var(--tracking-label);
   color: var(--color-text-subtle); margin-bottom: var(--space-2);
 }
-.tile .value { font-size: var(--text-stat); font-weight: var(--weight-semibold); line-height: var(--leading-none); color: var(--color-text-primary); }
+.tile .value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--text-stat); font-weight: var(--weight-semibold); line-height: var(--leading-none); color: var(--color-text-primary); }
 .tile .foot { font-size: var(--text-2xs); color: var(--color-text-subtle); margin-top: var(--space-2); font-family: var(--font-mono); }
 
 /* ---------------------------------------------------------------- */

@@ -8,10 +8,10 @@
  * a handful of read-only rows. Like style.css it reads semantic tokens only,
  * so it follows whichever theme is on <html>.
  *
- * style.css opens with an @import of three Google fonts. Over https that
- * works; over file:// it quietly fails and the page falls back to the system
- * stack named beside each one, which is why --font-sans ends in
- * system-ui, sans-serif. The layout does not depend on the webfonts loading.
+ * The type is self-hosted: index.html links ../fonts.css, the copy in docs/
+ * that the write-up and the architecture page load too, so nothing is
+ * fetched from anywhere else and the page works the same over file://.
+ * Every stack ends at the generic family (DESIGN.md).
  */
 
 .demo-body { padding-bottom: var(--space-12); }
@@ -97,7 +97,7 @@
 .demo-row .spacer { flex: 1; }
 .demo-drop {
   background: transparent;
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-border-control);
   color: var(--color-text-subtle);
   border-radius: var(--radius-s);
   cursor: pointer;

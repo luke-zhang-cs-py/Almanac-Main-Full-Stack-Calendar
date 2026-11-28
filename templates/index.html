@@ -4,11 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Almanac — Appointment Booking</title>
-<meta name="theme-color" content="#12161d">
+<meta name="theme-color" content="#101b21">
 <!-- Themed before this runs: class="theme-dark" above does that with no JavaScript.
      This only restores a theme picked earlier, before first paint. The key is shared
      with the published pages on purpose, so one choice carries across them. -->
 <script>try { var t = localStorage.getItem('theme'); if (/^[a-z]+$/.test(t)) document.documentElement.classList.replace('theme-dark', 'theme-' + t); } catch (e) {}</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='fonts.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>

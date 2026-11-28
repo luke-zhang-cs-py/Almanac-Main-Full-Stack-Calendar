@@ -163,11 +163,12 @@ def _text(title, intro_lines, details, action, outro):
 def _detail_rows(details):
     return "".join(
         f'<tr>'
-        f'<td style="padding:6px 16px 6px 0;color:#8d7a52;font-size:12px;'
+        f'<td style="padding:6px 16px 6px 0;color:#5a6c77;font-size:12px;'
         f'text-transform:uppercase;letter-spacing:0.06em;white-space:nowrap;'
         f'vertical-align:top;">{escape(label)}</td>'
-        f'<td style="padding:6px 0;color:#12161d;font-size:15px;'
-        f'font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">{escape(value)}</td>'
+        f'<td style="padding:6px 0;color:#1e282e;font-size:15px;'
+        f"font-family:'IBM Plex Mono',monospace;"
+        f'font-variant-numeric:tabular-nums;">{escape(value)}</td>'
         f'</tr>'
         for label, value in details
     )
@@ -175,48 +176,48 @@ def _detail_rows(details):
 
 def _html(title, intro_lines, details, action, outro):
     intro_html = "".join(
-        f'<p style="margin:0 0 12px;color:#3c4453;font-size:15px;line-height:1.55;">'
+        f'<p style="margin:0 0 12px;color:#4c5e68;font-size:15px;line-height:1.55;">'
         f"{escape(line)}</p>"
         for line in intro_lines
     )
     action_html = (
         f'<p style="margin:28px 0 0;">'
-        f'<a href="{escape(action[1])}" style="display:inline-block;background:#d9a441;'
-        f'color:#201505;text-decoration:none;font-weight:600;font-size:14px;'
-        f'padding:11px 20px;border-radius:6px;">{escape(action[0])}</a></p>'
+        f'<a href="{escape(action[1])}" style="display:inline-block;background:#4e7545;'
+        f'color:#f7fcf5;text-decoration:none;font-weight:600;font-size:14px;'
+        f'padding:11px 20px;border-radius:4px;">{escape(action[0])}</a></p>'
         if action
         else ""
     )
     outro_html = (
-        f'<p style="margin:24px 0 0;color:#6b7280;font-size:13px;line-height:1.5;">'
+        f'<p style="margin:24px 0 0;color:#5a6c77;font-size:13px;line-height:1.5;">'
         f"{escape(outro)}</p>"
         if outro
         else ""
     )
 
     return f"""<!DOCTYPE html>
-<html><body style="margin:0;padding:24px;background:#ece6d6;
- font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
+<html><body style="margin:0;padding:24px;background:#eff7fc;
+ font-family:'IBM Plex Sans',sans-serif;">
   <table role="presentation" cellpadding="0" cellspacing="0" width="100%"
-         style="max-width:560px;margin:0 auto;background:#fffdf7;border-radius:10px;
-                border:1px solid #ded5bf;overflow:hidden;">
-    <tr><td style="height:4px;background:#d9a441;"></td></tr>
+         style="max-width:560px;margin:0 auto;background:#f8fcff;border-radius:4px;
+                border:1px solid #d1dde4;overflow:hidden;">
+    <tr><td style="height:4px;background:#4e7545;"></td></tr>
     <tr><td style="padding:28px 32px 32px;">
       <p style="margin:0 0 4px;font-size:12px;letter-spacing:0.18em;
-                text-transform:uppercase;color:#8d7a52;">{BRAND}</p>
-      <h1 style="margin:0 0 18px;font-size:21px;color:#12161d;font-weight:650;"
+                text-transform:uppercase;color:#5a6c77;">{BRAND}</p>
+      <h1 style="margin:0 0 18px;font-size:21px;color:#1e282e;font-weight:600;"
           >{escape(title)}</h1>
       {intro_html}
       <table role="presentation" cellpadding="0" cellspacing="0"
-             style="margin:20px 0 0;border-top:1px solid #ece6d6;
-                    border-bottom:1px solid #ece6d6;padding:8px 0;width:100%;">
+             style="margin:20px 0 0;border-top:1px solid #d1dde4;
+                    border-bottom:1px solid #d1dde4;padding:8px 0;width:100%;">
         {_detail_rows(details)}
       </table>
       {action_html}
       {outro_html}
     </td></tr>
-    <tr><td style="padding:16px 32px;background:#f6f1e4;color:#8d7a52;font-size:12px;
-                   border-top:1px solid #ece6d6;">
+    <tr><td style="padding:16px 32px;background:#e4eff5;color:#5a6c77;font-size:12px;
+                   border-top:1px solid #d1dde4;">
       {FOOTER}
     </td></tr>
   </table>

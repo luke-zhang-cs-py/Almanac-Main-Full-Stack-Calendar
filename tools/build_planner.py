@@ -4,8 +4,9 @@
                                   --out ../september-planner.html
 
 One file, opened by double-clicking it. No server, no folder of assets, no
-network of any kind: the stylesheet, the engine and the seed are inlined, and
-the result keeps everything you add in that browser's localStorage.
+network of any kind: the stylesheet, the type, the engine and the seed are
+inlined, and the result keeps everything you add in that browser's
+localStorage.
 
 Why the seed is a separate file
 -------------------------------
@@ -31,12 +32,15 @@ a standalone file exists for.
 The Content-Security-Policy is rewritten to forbid the network outright:
 `default-src 'none'` with no connect-src means the file *cannot* make a
 request, which is a better guarantee than a promise not to. The cost is
-`script-src 'unsafe-inline'`, since every script is now inline; with no
+`script-src 'unsafe-inline'`, since every script is now inline, and
+`font-src data:`, since the self-hosted fonts travel inside the file as
+data: URIs rather than as a fonts/ folder beside it; with no
 network reachable there is nowhere for an injected script to send anything,
 and the untrusted text on the page is what you typed into it yourself.
 """
 
 import argparse
+import base64
 import io
 import os
 import re
@@ -58,6 +62,7 @@ POLICY = (
     "script-src 'unsafe-inline'; "
     "style-src 'unsafe-inline'; "
     "img-src data:; "
+    "font-src data:; "
     "base-uri 'none'; "
     "form-action 'none'"
 )
@@ -70,11 +75,11 @@ BANNER = """<!--
 
   Seed: %s
 
-  Everything is inside this file: the stylesheet, the engine and the seed. It
-  makes no network requests and its Content-Security-Policy forbids them, so
-  nothing you write here can leave this file. What you add is kept in the
-  browser's localStorage for whatever page opened it -- not synced, not
-  backed up. Use the export button if you want it to outlive a cache clear.
+  Everything is inside this file: the stylesheet, the type, the engine and
+  the seed. It makes no network requests and its Content-Security-Policy
+  forbids them, so nothing you write here can leave this file. What you add
+  is kept in the browser's localStorage for whatever page opened it -- not
+  synced, not backed up. Use the export button if you want it to outlive a cache clear.
 -->
 """
 
@@ -82,6 +87,13 @@ BANNER = """<!--
 def read(path):
     with io.open(path, encoding="utf-8") as handle:
         return handle.read()
+
+
+def font_uri(found):
+    """A url("fonts/x.woff2") in fonts.css, as the font itself."""
+    with open(os.path.join(SRC, found.group(1)), "rb") as handle:
+        body = base64.b64encode(handle.read()).decode("ascii")
+    return 'url("data:font/woff2;base64,%s")' % body
 
 
 def build(data_path=None):
@@ -101,6 +113,16 @@ def build(data_path=None):
             '</title>\n<meta http-equiv="Content-Security-Policy" '
             'content="%s">' % POLICY, 1)
     assert POLICY in page, "the built file ended up with no content policy"
+
+    # The type, if the page asks for it: fonts.css with each font inlined,
+    # because a file with nothing beside it has no fonts/ folder to point at
+    # and its policy forbids fetching one.
+    fonts_link = '<link rel="stylesheet" href="fonts.css">'
+    if fonts_link in page:
+        fonts = re.sub(r'url\("(fonts/[\w.-]+\.woff2)"\)', font_uri,
+                       read(os.path.join(SRC, "fonts.css")))
+        assert 'url("fonts/' not in fonts, "a font in fonts.css was not inlined"
+        page = page.replace(fonts_link, "<style>\n%s</style>" % fonts, 1)
 
     style = "<style>\n%s</style>" % read(os.path.join(SRC, "style.css"))
     page = page.replace('<link rel="stylesheet" href="style.css">', style, 1)
