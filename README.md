@@ -10,7 +10,7 @@ into a booking without the guest ever making an account.
 
 ### ▶ [Start a blank calendar →](https://luke-zhang-cs-py.github.io/Almanac-Main-Full-Stack-Calendar/calendar.html)
 
-![An empty September: a day is opened and two entries typed into it appear on its timeline and on the grid with their BST times, a task is added to that day, then the next day gets an entry of its own, and two to-dos are added in the sidebar](docs/calendar-demo.gif)
+![An empty calendar: today is opened and two entries typed into it appear on its timeline and on the grid with their BST times, a task is added to that day, then the next day gets an entry of its own, and two to-dos are added in the sidebar](docs/calendar-demo.gif)
 
 *Blank, then yours. One self-contained HTML file you double-click — no server,
 no assets, nothing leaving the browser. The entries above were typed into the
