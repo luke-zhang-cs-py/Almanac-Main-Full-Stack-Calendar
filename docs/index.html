@@ -33,7 +33,7 @@
    ====================================================================== */
 :root {
   /* spacing: --space-N is N x 4px */
-  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-7: 28px; --space-8: 32px; --space-11: 44px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-7: 28px; --space-8: 32px; --space-10: 40px; --space-11: 44px; --space-12: 48px; --space-16: 64px;
   /* typography */
   /* self-hosted (fonts.css); every stack ends at the generic family */
   --font-display: "Bricolage Grotesque", sans-serif;
@@ -47,7 +47,7 @@
   --weight-light: 200; --weight-display: 800;   /* display type uses these two only */
   --tracking-tight: -0.2px; --tracking-mono: .02em; --tracking-caps: .06em; --tracking-label: .07em;
   /* shape */
-  --radius-xs: 3px; --radius-sm: 4px; --radius-md: 5px; --radius-lg: 8px; --radius-xl: 10px;
+  --radius-xs: 3px; --radius-sm: 4px; --radius-md: 4px; --radius-lg: 4px; --radius-xl: 0;   /* 4px at most on controls, 0 on blocks */
 }
 
 :where(:root), .theme-dark {
@@ -91,7 +91,7 @@ button, .btn {
   font: var(--weight-regular) var(--text-md) var(--font-sans); cursor: pointer; text-decoration: none;
   display: inline-block;
   background: var(--color-surface); color: var(--color-text-primary);
-  border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); padding: var(--space-2) var(--space-3);
 }
 button:hover, .btn:hover { border-color: var(--color-text-subtle); }
 button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent); }
@@ -99,8 +99,9 @@ button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--co
 /* ------------------------------------------------------------ stat tiles */
 /* A bare stat tile is the one form that ships without a hover layer: there is
  * no plot to interrogate, just the figure and what it counts. */
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(156px, 1fr)); gap: var(--space-3); margin: var(--space-6) 0 var(--space-2); }
-.tile { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xl); padding: var(--space-4) var(--space-4); }
+/* One row of measurements, each behind a hairline: no boxes. */
+.tiles { display: flex; flex-wrap: wrap; gap: var(--space-8) var(--space-12); margin: var(--space-12) 0 var(--space-2); }
+.tile { border-left: 1px solid var(--color-border); padding: 0 0 0 var(--space-4); min-width: 120px; }
 .tile .k { display: block; color: var(--color-text-muted); font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: var(--tracking-label); }
 .tile .v { display: block; margin-top: 3px; font: var(--weight-semibold) var(--text-stat)/var(--leading-stat) var(--font-mono); font-variant-numeric: tabular-nums; }
 .tile .n { display: block; margin-top: 2px; color: var(--color-text-subtle); font-size: var(--text-sm); }
@@ -108,7 +109,8 @@ button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--co
 .note { color: var(--color-text-subtle); font-size: var(--text-md); max-width: 80ch; margin: var(--space-3) 0 0; }
 
 /* ---------------------------------------------------------------- panels */
-.panel { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xl); padding: var(--space-4) var(--space-5); margin-top: var(--space-6); }
+/* A section: 64px of space above it, then one hairline, then the heading. */
+.panel { border-top: 1px solid var(--color-border); padding: var(--space-6) 0 0; margin-top: var(--space-16); }
 .panel h2 { margin: 0 0 var(--space-2); font: var(--weight-display) var(--text-xl)/var(--leading-heading) var(--font-display); letter-spacing: -0.01em; }
 .panel h3 { margin: var(--space-5) 0 var(--space-2); font: var(--weight-display) var(--text-body) var(--font-display); color: var(--color-text-muted); }
 .panel .sub { margin: 0 0 var(--space-4); color: var(--color-text-muted); font-size: var(--text-md); max-width: 76ch; }
@@ -379,7 +381,7 @@ var MODULES = [
   { name: 'tools/refresh_figures.py',       lines: 233, stmts: 124, missed:  0, does: 'rewrites the figures on this page from a real run' },
   { name: 'notify/mailer.py',               lines: 280, stmts: 122, missed:  0, does: 'transport: SMTP, the background queue, the delivery log' },
   { name: 'core/database.py',               lines: 559, stmts: 117, missed:  0, does: 'one interface over SQLite and Postgres' },
-  { name: 'scripts/login_page.py',          lines: 434, stmts: 101, missed:  0, does: 'a standalone sign-in demo server with its own database' },
+  { name: 'scripts/login_page.py',          lines: 432, stmts: 101, missed:  0, does: 'a standalone sign-in demo server with its own database' },
   { name: 'routes/availability_routes.py',  lines: 177, stmts: 100, missed:  0, does: 'provider hours and blocked dates; the public slot lookup' },
   { name: 'routes/coffee_routes.py',        lines: 206, stmts:  99, missed:  0, does: 'invites for the host, booking for the guest' },
   { name: 'domain/calendar_logic.py',       lines: 212, stmts:  90, missed:  0, does: 'the free-slot engine' },

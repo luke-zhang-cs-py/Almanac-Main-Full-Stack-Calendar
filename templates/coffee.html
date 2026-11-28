@@ -15,9 +15,10 @@
      belongs to it, but laid out as a single-purpose page rather than a
      dashboard. The guest has one decision to make; everything here serves
      that decision. Colours are semantic tokens only, so every theme works. */
-  .cc-wrap { max-width: 720px; margin: 0 auto; padding: var(--space-12) var(--space-6) var(--space-18); }
-  .cc-top { display: flex; justify-content: flex-end; margin-bottom: var(--space-4); }
-  .cc-head { margin-bottom: var(--space-7); }
+  /* One column on a left-aligned grid: the page reads down the left edge. */
+  .cc-wrap { max-width: 720px; margin: 0; padding: var(--space-12) var(--space-8) var(--space-18) clamp(16px, 8vw, 128px); }
+  .cc-top { display: flex; justify-content: flex-start; margin-bottom: var(--space-8); }
+  .cc-head { margin-bottom: var(--space-8); }
   .cc-head h1 { font-family: var(--font-display); font-size: var(--text-xl); font-weight: var(--weight-display);
     line-height: var(--leading-none); margin: 0 0 var(--space-4); color: var(--color-text-primary); letter-spacing: var(--tracking-snug); }
   .cc-head p { color: var(--color-text-muted); font-size: var(--text-lg); line-height: 1.6;
@@ -28,9 +29,8 @@
   /* The priced session behind the invite. Shown before the times, because
      somebody deciding whether to book needs the price first -- burying it
      under a slot picker is the pattern that makes people distrust a page. */
-  .cc-offer { background: var(--color-surface-subtle); border: 1px solid var(--color-border);
-    border-left: 3px solid var(--color-accent); border-radius: var(--radius-m);
-    padding: var(--space-4) var(--space-5); margin-top: var(--space-5); }
+  .cc-offer { border-left: 2px solid var(--color-accent);
+    padding: var(--space-2) 0 var(--space-2) var(--space-4); margin-top: var(--space-6); }
   .cc-offer .top { display: flex; justify-content: space-between;
     align-items: baseline; gap: var(--space-4); flex-wrap: wrap; }
   .cc-offer h3 { margin: 0; font-size: var(--text-h3); color: var(--color-text-primary);
@@ -46,21 +46,21 @@
   .cc-offer p { color: var(--color-text-muted); font-size: var(--text-md); line-height: var(--leading-relaxed);
     margin: var(--space-3) 0 0; }
 
-  .cc-meta { display: flex; flex-wrap: wrap; gap: var(--space-5); margin-top: var(--space-5);
-    padding-top: var(--space-5); border-top: 1px solid var(--color-border); }
+  .cc-meta { display: flex; flex-wrap: wrap; gap: var(--space-6); margin-top: var(--space-6);
+    padding-top: var(--space-6); border-top: 1px solid var(--color-border); }
   .cc-meta div { font-size: var(--text-sm); }
   .cc-meta span { display: block; color: var(--color-text-subtle); font-size: var(--text-2xs);
     letter-spacing: var(--tracking-label); text-transform: uppercase; margin-bottom: 3px; }
   .cc-meta b { color: var(--color-text-primary); font-weight: var(--weight-semibold);
     font-family: var(--font-mono); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 
-  .cc-card { background: var(--color-surface); border: 1px solid var(--color-border);
-    border-radius: var(--radius-l); padding: var(--space-6); margin-top: var(--space-6);
-    box-shadow: var(--shadow-card); }
+  /* a step, not a box: space, one hairline, the label */
+  .cc-card { border-top: 1px solid var(--color-border); padding: var(--space-6) 0 0;
+    margin-top: var(--space-12); }
   .cc-card h2 { font-size: var(--text-xs); letter-spacing: 0.09em; text-transform: uppercase;
     color: var(--color-text-subtle); margin: 0 0 var(--space-4); font-weight: var(--weight-semibold); }
 
-  .cc-day { margin-bottom: var(--space-5); }
+  .cc-day { margin-bottom: var(--space-6); }
   .cc-day > h3 { font-size: var(--text-sm); color: var(--color-text-primary); margin: 0 0 var(--space-2);
     font-weight: var(--weight-semibold); }
   .cc-slots { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -82,7 +82,7 @@
   .cc-field input:focus, .cc-field textarea:focus { outline: none;
     border-color: var(--color-accent); }
 
-  .cc-actions { display: flex; gap: var(--space-3); margin-top: var(--space-5); flex-wrap: wrap; }
+  .cc-actions { display: flex; gap: var(--space-4); margin-top: var(--space-6); flex-wrap: wrap; }
   .cc-btn { background: var(--color-accent); color: var(--color-text-on-accent); border: none;
     border-radius: var(--radius-s); padding: var(--space-3) var(--space-5); font-weight: var(--weight-bold);
     font-size: var(--text-base); cursor: pointer; font-family: var(--font-sans); }
@@ -100,7 +100,7 @@
     color: var(--color-danger); }
   .cc-msg.ok { background: var(--color-secondary-subtle); border: 1px solid var(--color-secondary-fill);
     color: var(--color-secondary); }
-  .cc-done { text-align: center; padding: var(--space-8) var(--space-3); }
+  .cc-done { text-align: left; padding: var(--space-8) 0; }
   .cc-done h2 { font-family: var(--font-display); font-size: var(--text-3xl); font-weight: var(--weight-display);
     color: var(--color-text-primary); margin: 0 0 var(--space-3); text-transform: none;
     letter-spacing: 0; }

@@ -170,15 +170,16 @@
   #notifyMsg.live{color:var(--color-accent)}
 
   /* ---------- layout ---------- */
-  .app{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:var(--space-5);align-items:start}
-  .main{display:flex;flex-direction:column;gap:var(--space-4);min-width:0}
-  .card{background:var(--color-surface);border:1px solid var(--color-border);padding:var(--space-4)}
-  .side{display:flex;flex-direction:column;gap:var(--space-5)}
+  .app{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:var(--space-8);align-items:start}
+  .main{display:flex;flex-direction:column;gap:var(--space-8);min-width:0}
+  /* a section, not a box: one hairline above it; the day cells keep their fills */
+  .card{border-top:1px solid var(--color-border);padding:var(--space-4) 0 0}
+  .side{display:flex;flex-direction:column;gap:var(--space-8)}
   .cardtitle{margin:0 0 var(--space-3);font-family:var(--font-display);font-size:var(--text-sm);font-weight:var(--weight-display);color:var(--color-text-subtle);display:flex;align-items:baseline;gap:var(--space-2)}
   .count{font:var(--text-xs) var(--font-mono);color:var(--color-text-subtle);font-weight:var(--weight-regular);font-variant-numeric:tabular-nums}
 
   /* ---------- countdown (compact, to leave the list room) ---------- */
-  .cdcard{padding:var(--space-4) var(--space-4)}
+  .cdcard{padding:var(--space-4) 0 0}
   .cdcard .cardtitle{margin-bottom:var(--space-2)}
   .cdrow{display:flex;align-items:baseline;gap:var(--space-2)}
   .bignum{font:var(--weight-semibold) var(--text-xl)/var(--leading-none) var(--font-mono);letter-spacing:var(--tracking-tight);color:var(--color-accent);font-variant-numeric:tabular-nums}
@@ -294,7 +295,7 @@
   .sw:focus-visible{outline:2px solid var(--color-text-primary);outline-offset:2px}
 
   /* ---------- expanded day view ---------- */
-  .dayview{border-color:var(--color-border-control)}
+  .dayview{border-top-color:var(--color-accent)}
   .cardhead{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-2);margin-bottom:var(--space-4)}
   .dvtitle{margin:0;font-family:var(--font-display);font-size:var(--text-body);font-weight:var(--weight-display)}
   .dvtitle span{color:var(--color-text-subtle);font:var(--text-xs) var(--font-mono);font-weight:var(--weight-regular);margin-left:var(--space-2)}
@@ -309,7 +310,7 @@
   /* Setup: the two things the file cannot know about you. Outlined while
      either is unset, so a blank planner says what it needs instead of
      quietly doing nothing when you turn reminders on. */
-  .setup.needed{border-color:var(--color-accent)}
+  .setup.needed{border-top-color:var(--color-accent)}
   .setuplabel{display:block;margin:2px 0 var(--space-1);font-size:var(--text-xs);color:var(--color-text-subtle)}
   .setuplabel + .row{margin-bottom:var(--space-2)}
   .setup input[type=email]{flex:1 1 auto;min-width:0}
