@@ -42,8 +42,11 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import build_planner as builder   # noqa: E402
 
 SRC = os.path.join(ROOT, "standalone", "planner")
-SOURCES = ("index.html", "style.css", "app.js",
+SOURCES = ("index.html", "style.css", "fonts.css", "app.js",
            "data.sample.js", "data.blank.js")
+# The self-hosted type beside them: woff2 files and their OFL licences, which
+# the builder inlines into the one file.
+ASSETS = ("fonts",)
 
 BROWSERS = (
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -79,7 +82,7 @@ def test_the_only_seed_in_the_repository_is_the_sample():
     to catch -- `data.js` is what the built file's script tag is named, so
     it is the name somebody would reach for."""
     present = sorted(f for f in os.listdir(SRC) if not f.startswith("."))
-    assert present == sorted(SOURCES), (
+    assert present == sorted(SOURCES + ASSETS), (
         f"unexpected files in standalone/planner: {present}")
 
 
@@ -169,6 +172,10 @@ def test_everything_is_inlined(built):
     assert 'src="app.js"' not in built and 'src="data.js"' not in built
     # Something from each source, so a half-built file fails here.
     assert "renderCalendar" in built, "the engine is not inlined"
+    # The type travels inside it too, one data: URI per face, and the policy
+    # lets fonts come from data: and nowhere else.
+    assert built.count('url("data:font/woff2;base64,') == 5, "the fonts are not inlined"
+    assert 'url("fonts/' not in built
 
 
 def test_it_cannot_reach_the_network(built):
@@ -177,6 +184,8 @@ def test_it_cannot_reach_the_network(built):
     assert "default-src 'none'" in policy.group(1)
     assert "connect-src" not in policy.group(1), (
         "a file that needs no network should not be allowed one")
+    # Fonts from data: URIs inside the file, and from nowhere else.
+    assert re.search(r"(?:^|; )font-src data:(?:;|$)", policy.group(1)), policy.group(1)
 
 
 def test_the_banner_names_the_seed_it_used(built):

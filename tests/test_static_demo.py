@@ -120,6 +120,13 @@ def test_the_page_loads_every_file_it_references(page):
                      if not os.path.isfile(os.path.join(
                          OUT, name.replace("/", os.sep))))
     assert not missing, f"the page references files that are not there: {missing}"
+    # Outside the bundle, only what docs/ itself publishes: the shared type
+    # (../fonts.css) and the planner pages it links to.
+    outside = set(re.findall(r'(?:src|href)="(\.\./[\w./-]+)"', page))
+    assert "../fonts.css" in outside, "the page does not load the self-hosted type"
+    gone = sorted(name for name in outside
+                  if not os.path.isfile(os.path.normpath(os.path.join(OUT, name))))
+    assert not gone, f"the page references files docs/ does not have: {gone}"
     assets = set(EXPECTED) - {"index.html"}      # the page is not its own asset
     assert wanted == assets, (
         f"the page and the build disagree about the bundle.\n"

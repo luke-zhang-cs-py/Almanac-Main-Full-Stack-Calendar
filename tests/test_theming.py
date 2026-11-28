@@ -7,10 +7,13 @@ custom properties in one block per theme, keyed on a class on <html>:
     by tools/build_static.py) the published slot-engine demo in docs/app/;
   * docs/architecture.html -- a single-file page carrying a copy of those
     same two blocks, which must not drift from the original;
-  * docs/index.html -- the shared write-up template, whose two blocks are the
-    same in every project that uses it;
+  * docs/index.html -- the shared write-up template, whose two blocks have
+    the same tokens in every project that uses it, in each one's palette;
   * standalone/planner/style.css -- the planner, built into docs/planner.html
     and docs/calendar.html.
+
+All four carry the thirteen core colours of design/palettes.json exactly
+(DESIGN.md); everything else in a block is derived from those.
 
 `class="theme-dark"` is in each page's markup, so a page is themed before --
 and without -- any script. A tiny script in <head> restores a saved choice
@@ -98,34 +101,56 @@ ALMANAC_TEXT = [(fg, bg) for fg in ("text-primary", "text-muted", "text-subtle",
                 for bg in ALMANAC_SURFACES]
 ALMANAC_TEXT += [(fg, bg) for fg in ("text-primary", "text-muted", "text-subtle",
                                      "accent-strong")
-                 for bg in ("accent-subtle", "accent-wash", "hover-wash")]
+                 for bg in ("accent-wash", "hover-wash")]
+# The palette's accent-subtle is a badge fill: it carries the primary and
+# muted text it was generated for (design/palettes.json checks text on it)
+# and the accent as text. text-subtle on it is 4.37:1 in light, so nothing
+# draws that -- test_every_pair_meets_aa_in_every_theme holds every rule that
+# paints accent-subtle to the text listed here.
+ALMANAC_TEXT += [(fg, "accent-subtle") for fg in ("text-primary", "text-muted",
+                                                  "accent-strong")]
 ALMANAC_TEXT += [
     ("secondary", "secondary-subtle"), ("text-muted", "secondary-subtle"),
     ("danger", "danger-subtle"),
     ("text-subtle", "neutral-subtle"), ("text-muted", "neutral-subtle"),
     ("text-on-accent", "accent"), ("text-on-accent", "accent-hover"),
 ]
-ALMANAC_UI = [(fg, bg) for fg in ("border-strong", "accent", "danger",
+# Controls are edged with border-control, derived to be 3:1 on every surface;
+# the palette's border-strong is 3:1 on the page (2.82:1 on surface-subtle),
+# so components no longer draw it, and it is held to the page alone.
+ALMANAC_UI = [(fg, bg) for fg in ("border-control", "accent", "danger",
                                   "secondary-fill", "series-new",
                                   "series-existing")
               for bg in ("bg", "surface", "surface-subtle")]
+ALMANAC_UI += [("border-strong", "bg")]
 ALMANAC_UI += [(fg, "track") for fg in ("accent", "warning", "danger")]
 
 TEMPLATE_TEXT = [(fg, bg) for fg in ("text-primary", "text-muted", "text-subtle",
                                      "accent", "danger", "success")
-                 for bg in ("bg", "surface", "surface-subtle", "accent-subtle")]
+                 for bg in ("bg", "surface", "surface-subtle")]
+TEMPLATE_TEXT += [(fg, "accent-subtle") for fg in ("text-primary", "text-muted")]
 TEMPLATE_TEXT += [("text-on-accent", "accent"), ("text-on-accent", "accent-hover")]
 TEMPLATE_UI = [(fg, bg) for fg in ("border-strong", "accent")
                for bg in ("bg", "surface")]
+TEMPLATE_UI += [(fg, "track") for fg in ("accent", "warning")]
 
+# The selected day, the edited event and today's countdown box sit on
+# accent-wash, which every text colour reads on; accent-subtle keeps the
+# text the palette generated it for.
 PLANNER_SURFACES = ("bg", "surface", "surface-subtle", "surface-past",
-                    "accent-subtle")
+                    "accent-wash")
 PLANNER_TEXT = [(fg, bg) for fg in ("text-primary", "text-muted", "text-subtle",
                                     "accent", "danger")
                 for bg in PLANNER_SURFACES]
+PLANNER_TEXT += [(fg, "accent-subtle") for fg in ("text-primary", "text-muted")]
 PLANNER_TEXT += [("text-on-accent", "accent"), ("text-on-accent", "accent-hover")]
-PLANNER_UI = [(fg, bg) for fg in ("border-strong", "accent")
+PLANNER_UI = [(fg, bg) for fg in ("border-control", "accent")
               for bg in ("bg", "surface", "surface-subtle")]
+PLANNER_UI += [("border-strong", "bg")]
+# Event kinds mark a dot or a strip on a day cell, a selected day or a list.
+PLANNER_UI += [("type-" + kind, bg)
+               for kind in ("meeting", "match", "class", "personal", "event")
+               for bg in ("surface", "surface-subtle", "accent-wash")]
 
 GROUPS = {
     "almanac": dict(css=("static", "css", "style.css"),
@@ -142,6 +167,28 @@ GROUPS = {
     "planner": dict(css=("standalone", "planner", "style.css"),
                     scripts=[("standalone", "planner", "app.js")],
                     text=PLANNER_TEXT, ui=PLANNER_UI),
+}
+
+
+# The core palette, from design/palettes.json ("Almanac": slate and fern),
+# which DESIGN.md says is the only place palette values come from. Every
+# group's two blocks carry these thirteen exactly; what each group adds on
+# top is derived from them and checked by the pairings below.
+PALETTE = {
+    "dark": {
+        "bg": "#101b21", "surface": "#19252c", "surface-subtle": "#202d35",
+        "border": "#2c3a42", "border-strong": "#60727c",
+        "text-primary": "#e1e9ee", "text-muted": "#acbac2",
+        "text-subtle": "#97a7b1", "accent": "#95bf8b",
+        "accent-hover": "#aed4a6", "accent-subtle": "#283824",
+        "text-on-accent": "#131e11", "danger": "#df7f78"},
+    "light": {
+        "bg": "#eff7fc", "surface": "#f8fcff", "surface-subtle": "#e4eff5",
+        "border": "#d1dde4", "border-strong": "#7d8f9a",
+        "text-primary": "#1e282e", "text-muted": "#4c5e68",
+        "text-subtle": "#5a6c77", "accent": "#4e7545",
+        "accent-hover": "#3a5d32", "accent-subtle": "#d9ebd5",
+        "text-on-accent": "#f7fcf5", "danger": "#a83634"},
 }
 
 
@@ -169,6 +216,10 @@ def test_every_listed_theme_has_a_complete_block(group):
                 f"{sorted(set(blocks[name]) ^ default)}")
     missing = [t for t in CONTRACT if "color-" + t not in blocks["dark"]]
     assert not missing, f"{group}: the dark block lacks contract tokens {missing}"
+    for name in PALETTE:
+        off = {t: blocks[name]["color-" + t] for t in CONTRACT
+               if blocks[name]["color-" + t].lower() != PALETTE[name][t]}
+        assert not off, f"{group}: .theme-{name} is not the palette: {off}"
 
 
 @pytest.mark.parametrize("group", sorted(GROUPS))
@@ -189,6 +240,30 @@ def test_every_pair_meets_aa_in_every_theme(group):
                     short.append(f"{name}: {fg} on {bg} {ratio:.2f} < {need}")
     assert not short, f"{group} pairings below AA:\n  " + "\n  ".join(short)
 
+    # The pairs above are only a guarantee for text the pages actually put
+    # there: a rule that paints accent-subtle must name its text colour, and
+    # it must be one checked on accent-subtle.
+    allowed = {fg for fg, bg in GROUPS[group]["text"] if bg == "accent-subtle"}
+    for rule in re.findall(r"\{([^{}]*)\}", component_rules(read(*GROUPS[group]["css"]))):
+        if re.search(r"background(?:-color)?\s*:\s*var\(--color-accent-subtle\)", rule):
+            colour = re.search(r"(?<![-\w])color\s*:\s*var\(--color-([\w-]+)\)", rule)
+            assert colour and colour.group(1) in allowed, (
+                f"{group}: a rule paints accent-subtle with text that is not "
+                f"checked on it: {rule.strip()[:120]}")
+
+    # The planner's pick-your-own event colours are data, the same in every
+    # theme, so each has to mark a cell in both: 3:1 on every surface a dot
+    # or a strip sits on, in every theme.
+    if group == "planner":
+        data = re.findall(r"\.c-([a-z]+)\{background:(#[0-9a-fA-F]{6})\}",
+                          read(*GROUPS[group]["css"]))
+        assert len(data) == 9, data
+        faint = [f"{name}: c-{key} on {bg} {contrast(value, tokens['color-' + bg]):.2f}"
+                 for name, tokens in sorted(blocks.items()) for key, value in data
+                 for bg in ("surface", "surface-subtle", "accent-wash")
+                 if contrast(value, tokens["color-" + bg]) < 3]
+        assert not faint, "event colours below 3:1:\n  " + "\n  ".join(faint)
+
 
 def test_the_architecture_page_carries_the_app_s_own_blocks():
     """It is a single-file page, so it holds a copy; a copy nobody compares
@@ -197,15 +272,15 @@ def test_the_architecture_page_carries_the_app_s_own_blocks():
 
 
 def test_the_write_up_uses_the_shared_template_blocks():
-    """Seven repositories publish the same write-up template, and its two
-    blocks are meant to be identical in all of them. These values are the
-    ones that fixed the old light palette (--ink-muted at 3.35:1, --series at
-    4.34:1); changing one here forks the template."""
+    """Seven repositories publish the same write-up template: the same
+    seventeen tokens in every copy, each with its own project's palette
+    (DESIGN.md). Here that is slate and fern, and the four tokens the
+    template adds are derived from it; amber is one fill in both themes."""
     blocks = blocks_of("write-up")
-    assert blocks["dark"]["color-bg"] == "#0d0d0d"
-    assert blocks["light"]["color-text-subtle"] == "#665632"
-    assert blocks["light"]["color-accent"] == "#1f63b8"
-    assert blocks["dark"]["color-warning"] == blocks["light"]["color-warning"] == "#fab219"
+    assert blocks["dark"]["color-bg"] == PALETTE["dark"]["bg"] == "#101b21"
+    assert blocks["light"]["color-text-subtle"] == PALETTE["light"]["text-subtle"] == "#5a6c77"
+    assert blocks["light"]["color-accent"] == PALETTE["light"]["accent"] == "#4e7545"
+    assert blocks["dark"]["color-warning"] == blocks["light"]["color-warning"] == "#a47a27"
     assert len(blocks["dark"]) == 17, sorted(blocks["dark"])
 
 
@@ -313,6 +388,15 @@ SCAN = r"""() => {
 }"""
 THEME = r"(document.documentElement.className.match(/(?:^|\s)theme-(\S+)/) || [])[1]"
 TOGGLE = "[data-theme-toggle]:visible, #themeBtn:visible"
+# Every face the pages use, by name: document.fonts.load() resolves to the
+# faces it loaded, which is empty when nothing declares the family, and
+# rejects when a declared file cannot be fetched -- either is a miss.
+FONTS = r"""() => Promise.all(
+  ['800 20px "Bricolage Grotesque"', '200 20px "Bricolage Grotesque"',
+   '400 16px "IBM Plex Sans"', '600 16px "IBM Plex Sans"',
+   '400 16px "IBM Plex Mono"', '600 16px "IBM Plex Mono"']
+  .map(face => document.fonts.load(face).then(got => got.length ? null : face, () => face)))
+  .then(missed => missed.filter(Boolean))"""
 SERVED = "http://almanac.test"
 
 
@@ -356,14 +440,14 @@ def served(client, provider):
 
 # (name, url or callable(served) -> url, dark --color-bg, logged in?, something to open)
 BROWSER_PAGES = {
-    "demo": (file_url("docs", "app", "index.html"), "rgb(18, 22, 29)", False, None),
-    "architecture": (file_url("docs", "architecture.html"), "rgb(18, 22, 29)", False, None),
-    "write-up": (file_url("docs", "index.html"), "rgb(13, 13, 13)", False, None),
-    "planner": (file_url("docs", "planner.html"), "rgb(6, 9, 15)", False, "#grid .day:not(.outside)"),
-    "calendar": (file_url("docs", "calendar.html"), "rgb(6, 9, 15)", False, "#grid .day:not(.outside)"),
-    "app sign-in": (SERVED + "/", "rgb(18, 22, 29)", False, None),
-    "app signed in": (SERVED + "/", "rgb(18, 22, 29)", True, None),
-    "coffee": (None, "rgb(18, 22, 29)", False, ".cc-slot"),
+    "demo": (file_url("docs", "app", "index.html"), "rgb(16, 27, 33)", False, None),
+    "architecture": (file_url("docs", "architecture.html"), "rgb(16, 27, 33)", False, None),
+    "write-up": (file_url("docs", "index.html"), "rgb(16, 27, 33)", False, None),
+    "planner": (file_url("docs", "planner.html"), "rgb(16, 27, 33)", False, "#grid .day:not(.outside)"),
+    "calendar": (file_url("docs", "calendar.html"), "rgb(16, 27, 33)", False, "#grid .day:not(.outside)"),
+    "app sign-in": (SERVED + "/", "rgb(16, 27, 33)", False, None),
+    "app signed in": (SERVED + "/", "rgb(16, 27, 33)", True, None),
+    "coffee": (None, "rgb(16, 27, 33)", False, ".cc-slot"),
 }
 
 
@@ -383,7 +467,7 @@ def open_page(browser, name, served, saved=None, js=True):
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.on("console", lambda m: errors.append(m.text) if m.type == "error" and "fonts.g" not in m.text else None)
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.route(SERVED + "/**", served["answer"])
     page.goto(url or SERVED + "/coffee/" + served["invite"])
     page.wait_for_timeout(500)
@@ -434,6 +518,10 @@ def test_the_toggle_switches_remembers_and_survives_a_bad_value(chromium, served
         page.wait_for_timeout(400)
         assert page.evaluate(THEME) == "light", f"{name}: the choice was not remembered"
         assert not errors, f"{name}: {errors[:3]}"
+        # The self-hosted type, from the page's own files: a missing fonts.css,
+        # or a font the page's policy refuses, shows up here as a fallback.
+        missing = page.evaluate(FONTS)
+        assert not missing, f"{name}: these faces did not load: {missing}"
     finally:
         context.close()
 
