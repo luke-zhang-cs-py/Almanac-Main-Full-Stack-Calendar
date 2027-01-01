@@ -260,6 +260,17 @@ def send_test(to, sent_by):
 # ---------------------------------------------------------------------------
 # Reminders
 # ---------------------------------------------------------------------------
+def _confirmed_starting_between(now, cutoff):
+    """Confirmed appointments starting from `now` up to `cutoff`, soonest
+    first. Both reminder sweeps ask exactly this; only the window differs."""
+    return db.query(
+        _APPOINTMENT_SELECT
+        + " WHERE a.status = 'confirmed' AND (a.date || ' ' || a.start_time) BETWEEN ? AND ?"
+        " ORDER BY a.date, a.start_time",
+        (now.strftime("%Y-%m-%d %H:%M"), cutoff.strftime("%Y-%m-%d %H:%M")),
+    )
+
+
 def send_due_reminders(now=None):
     """
     Mail everyone whose appointment starts within REMINDER_HOURS_BEFORE.
@@ -271,12 +282,7 @@ def send_due_reminders(now=None):
     now = now or dt.datetime.now()
     cutoff = now + dt.timedelta(hours=current_app.config["REMINDER_HOURS_BEFORE"])
 
-    rows = db.query(
-        _APPOINTMENT_SELECT
-        + " WHERE a.status = 'confirmed' AND (a.date || ' ' || a.start_time) BETWEEN ? AND ?"
-        " ORDER BY a.date, a.start_time",
-        (now.strftime("%Y-%m-%d %H:%M"), cutoff.strftime("%Y-%m-%d %H:%M")),
-    )
+    rows = _confirmed_starting_between(now, cutoff)
 
     queued = sum(_remind_both_sides(appt, now) for appt in rows)
     if queued:
@@ -311,12 +317,7 @@ def send_imminent_reminders(now=None):
     cutoff = now + dt.timedelta(
         minutes=current_app.config["IMMINENT_MINUTES_BEFORE"])
 
-    rows = db.query(
-        _APPOINTMENT_SELECT
-        + " WHERE a.status = 'confirmed' AND (a.date || ' ' || a.start_time) BETWEEN ? AND ?"
-        " ORDER BY a.date, a.start_time",
-        (now.strftime("%Y-%m-%d %H:%M"), cutoff.strftime("%Y-%m-%d %H:%M")),
-    )
+    rows = _confirmed_starting_between(now, cutoff)
 
     queued = sum(_nudge_both_sides(appt, now) for appt in rows)
     if queued:
