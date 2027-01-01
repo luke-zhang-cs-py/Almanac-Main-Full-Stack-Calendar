@@ -55,7 +55,9 @@ except ImportError:
 # bug above. Sortable either way: the format is lexicographically ordered.
 TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%S"
 
-# The same instant, spelled for each backend's DEFAULT clause.
+# The same instant, spelled for each backend's DEFAULT clause. Every
+# created_at in the two schemas below is written with these, so there is one
+# spelling per backend rather than seven copies of each.
 _SQLITE_NOW = "strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime')"
 _POSTGRES_NOW = """to_char(now(), 'YYYY-MM-DD"T"HH24:MI:SS')"""
 
@@ -238,7 +240,7 @@ def executescript(sql, conn=None):
 # ---------------------------------------------------------------------------
 # Schema
 # ---------------------------------------------------------------------------
-SCHEMA_SQLITE = """
+SCHEMA_SQLITE = f"""
 CREATE TABLE IF NOT EXISTS users (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     name          TEXT NOT NULL,
@@ -247,7 +249,7 @@ CREATE TABLE IF NOT EXISTS users (
     role          TEXT NOT NULL CHECK (role IN ('admin', 'provider', 'client')),
     specialty     TEXT,
     is_active     INTEGER NOT NULL DEFAULT 1,
-    created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime'))
+    created_at    TEXT NOT NULL DEFAULT ({_SQLITE_NOW})
 );
 
 CREATE TABLE IF NOT EXISTS availability (
@@ -278,7 +280,7 @@ CREATE TABLE IF NOT EXISTS appointments (
     status      TEXT NOT NULL DEFAULT 'confirmed'
                 CHECK (status IN ('confirmed', 'cancelled', 'completed')),
     notes       TEXT,
-    created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime'))
+    created_at  TEXT NOT NULL DEFAULT ({_SQLITE_NOW})
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_active_slot
@@ -295,7 +297,7 @@ CREATE TABLE IF NOT EXISTS email_log (
     status         TEXT NOT NULL DEFAULT 'queued'
                    CHECK (status IN ('queued', 'sent', 'failed')),
     error          TEXT,
-    created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime')),
+    created_at     TEXT NOT NULL DEFAULT ({_SQLITE_NOW}),
     sent_at        TEXT
 );
 
@@ -323,7 +325,7 @@ CREATE TABLE IF NOT EXISTS coffee_invites (
     viewed_at     TEXT,
     responded_at  TEXT,
     expires_at    TEXT NOT NULL,
-    created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime'))
+    created_at    TEXT NOT NULL DEFAULT ({_SQLITE_NOW})
 );
 CREATE INDEX IF NOT EXISTS idx_coffee_host ON coffee_invites(host_id, status);
 CREATE INDEX IF NOT EXISTS idx_coffee_token ON coffee_invites(token);
@@ -345,7 +347,7 @@ CREATE TABLE IF NOT EXISTS offerings (
     level        TEXT,
     is_active    INTEGER NOT NULL DEFAULT 1,
     sort_order   INTEGER NOT NULL DEFAULT 0,
-    created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime'))
+    created_at   TEXT NOT NULL DEFAULT ({_SQLITE_NOW})
 );
 CREATE INDEX IF NOT EXISTS idx_offerings_provider
     ON offerings(provider_id, is_active, sort_order);
@@ -361,7 +363,7 @@ CREATE TABLE IF NOT EXISTS pound_conversions (
     description TEXT NOT NULL,
     category    TEXT,
     cad_cents   INTEGER NOT NULL,
-    created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime'))
+    created_at  TEXT NOT NULL DEFAULT ({_SQLITE_NOW})
 );
 CREATE INDEX IF NOT EXISTS idx_pound_conversions_user
     ON pound_conversions(user_id, spent_on);
@@ -392,7 +394,7 @@ CREATE TABLE IF NOT EXISTS schedule_events (
     kind        TEXT,
     local_clock INTEGER NOT NULL DEFAULT 1,
     reminded_at TEXT,
-    created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime'))
+    created_at  TEXT NOT NULL DEFAULT ({_SQLITE_NOW})
 );
 -- Re-importing the same export updates rather than duplicates.
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_schedule_source
@@ -402,7 +404,7 @@ CREATE INDEX IF NOT EXISTS idx_schedule_due
 
 """
 
-SCHEMA_POSTGRES = """
+SCHEMA_POSTGRES = f"""
 -- Column types match the SQLite copy exactly. is_active was BOOLEAN here,
 -- and every query says `is_active = 1`, which Postgres refuses outright
 -- (boolean = integer), so the provider list and every booking failed on the
@@ -416,7 +418,7 @@ CREATE TABLE IF NOT EXISTS users (
     role          TEXT NOT NULL CHECK (role IN ('admin', 'provider', 'client')),
     specialty     TEXT,
     is_active     INTEGER NOT NULL DEFAULT 1,
-    created_at    TEXT NOT NULL DEFAULT (to_char(now(), 'YYYY-MM-DD"T"HH24:MI:SS'))
+    created_at    TEXT NOT NULL DEFAULT ({_POSTGRES_NOW})
 );
 
 CREATE TABLE IF NOT EXISTS availability (
@@ -447,7 +449,7 @@ CREATE TABLE IF NOT EXISTS appointments (
     status      TEXT NOT NULL DEFAULT 'confirmed'
                 CHECK (status IN ('confirmed', 'cancelled', 'completed')),
     notes       TEXT,
-    created_at  TEXT NOT NULL DEFAULT (to_char(now(), 'YYYY-MM-DD"T"HH24:MI:SS'))
+    created_at  TEXT NOT NULL DEFAULT ({_POSTGRES_NOW})
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_active_slot
@@ -464,7 +466,7 @@ CREATE TABLE IF NOT EXISTS email_log (
     status         TEXT NOT NULL DEFAULT 'queued'
                    CHECK (status IN ('queued', 'sent', 'failed')),
     error          TEXT,
-    created_at     TEXT NOT NULL DEFAULT (to_char(now(), 'YYYY-MM-DD"T"HH24:MI:SS')),
+    created_at     TEXT NOT NULL DEFAULT ({_POSTGRES_NOW}),
     sent_at        TEXT
 );
 
@@ -492,7 +494,7 @@ CREATE TABLE IF NOT EXISTS coffee_invites (
     viewed_at     TEXT,
     responded_at  TEXT,
     expires_at    TEXT NOT NULL,
-    created_at    TEXT NOT NULL DEFAULT (to_char(now(), 'YYYY-MM-DD"T"HH24:MI:SS'))
+    created_at    TEXT NOT NULL DEFAULT ({_POSTGRES_NOW})
 );
 CREATE INDEX IF NOT EXISTS idx_coffee_host ON coffee_invites(host_id, status);
 CREATE INDEX IF NOT EXISTS idx_coffee_token ON coffee_invites(token);
@@ -510,7 +512,7 @@ CREATE TABLE IF NOT EXISTS offerings (
     level        TEXT,
     is_active    INTEGER NOT NULL DEFAULT 1,
     sort_order   INTEGER NOT NULL DEFAULT 0,
-    created_at   TEXT NOT NULL DEFAULT (to_char(now(), 'YYYY-MM-DD"T"HH24:MI:SS'))
+    created_at   TEXT NOT NULL DEFAULT ({_POSTGRES_NOW})
 );
 CREATE INDEX IF NOT EXISTS idx_offerings_provider
     ON offerings(provider_id, is_active, sort_order);
@@ -523,7 +525,7 @@ CREATE TABLE IF NOT EXISTS pound_conversions (
     description TEXT NOT NULL,
     category    TEXT,
     cad_cents   INTEGER NOT NULL,
-    created_at  TEXT NOT NULL DEFAULT (to_char(now(), 'YYYY-MM-DD"T"HH24:MI:SS'))
+    created_at  TEXT NOT NULL DEFAULT ({_POSTGRES_NOW})
 );
 CREATE INDEX IF NOT EXISTS idx_pound_conversions_user
     ON pound_conversions(user_id, spent_on);
@@ -540,7 +542,7 @@ CREATE TABLE IF NOT EXISTS schedule_events (
     kind        TEXT,
     local_clock INTEGER NOT NULL DEFAULT 1,
     reminded_at TEXT,
-    created_at  TEXT NOT NULL DEFAULT (to_char(now(), 'YYYY-MM-DD"T"HH24:MI:SS'))
+    created_at  TEXT NOT NULL DEFAULT ({_POSTGRES_NOW})
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_schedule_source
     ON schedule_events (user_id, source_id);
