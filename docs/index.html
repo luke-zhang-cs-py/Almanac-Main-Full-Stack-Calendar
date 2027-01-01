@@ -386,7 +386,7 @@ var MODULES = [
   { name: 'routes/availability_routes.py',  lines: 178, stmts: 100, missed:  0, does: 'provider hours and blocked dates; the public slot lookup' },
   { name: 'domain/calendar_logic.py',       lines: 212, stmts:  90, missed:  0, does: 'the free-slot engine' },
   { name: 'domain/offerings.py',            lines: 254, stmts:  90, missed:  0, does: 'the priced catalogue; money as integer minor units' },
-  { name: 'domain/schedule.py',             lines: 279, stmts:  89, missed:  0, does: 'a timetable imported from the planner, and what may be reminded about' },
+  { name: 'domain/schedule.py',             lines: 283, stmts:  89, missed:  0, does: 'a timetable imported from the planner, and what may be reminded about' },
   { name: 'routes/appointment_routes.py',   lines: 172, stmts:  87, missed:  0, does: 'book, list, cancel, complete' },
   { name: 'notify/coffee_notifications.py', lines: 247, stmts:  84, missed:  0, does: 'invite, nudge, booked and declined mail' },
   { name: 'scripts/seed_luke.py',           lines: 278, stmts:  80, missed:  0, does: 'seeds a provider with hours and a catalogue' },
@@ -454,7 +454,7 @@ var TESTS = [
   { file: 'test_seed_scripts.py',         n:  8, of: 'the seed scripts, run twice against a throwaway database' }
 ];
 
-var TEST_LINES = 9321;
+var TEST_LINES = 9324;
 
 /* Which interpreter produced the statement counts above. It matters: coverage
  * counts a `with` block or a multi-line call differently between versions, so
