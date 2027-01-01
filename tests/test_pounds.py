@@ -449,3 +449,45 @@ def test_a_rate_file_with_blank_cells_keeps_the_legs_it_has(tmp_path):
         assert "2026-09-09" not in table
     finally:
         pounds.reset()
+
+
+# ------------------------------------------------- found by the fourth audit
+
+
+def test_a_date_before_any_rate_could_exist_is_refused_not_a_500(client,
+                                                                 booking):
+    """The walk back to the last published day stepped off the start of the
+    calendar: date(1, 1, 1) - timedelta(days=1) is an OverflowError, and
+    both the quote and the save answered 500 instead of saying there was no
+    rate."""
+    quoted = client.get("/api/pounds/quote?cadCents=1000&on=0001-01-01",
+                        headers=booking["auth"])
+    assert quoted.status_code == 400
+    assert "No published rate" in quoted.get_json()["error"]
+
+    saved = auth_post(client, booking, spentOn="0001-01-01",
+                      description="Very early", cadCents=1000)
+    assert saved.status_code == 400
+    assert "No published rate" in saved.get_json()["error"]
+
+
+def test_a_budget_already_gone_offers_no_dollars_to_spend(client, booking,
+                                                          monkeypatch):
+    """The refusal says how much is left "at that day's rate" in dollars.
+    Once the total is already past the limit -- the limit lowered, or the
+    rate file refreshed under an existing ledger -- what is left is
+    negative, and from_pounds() works on its absolute value, so the sentence
+    offered the overspend back as dollars still available. The max(0, ...)
+    around it was meant to stop that and never could."""
+    from domain import pounds
+    first = auth_post(client, booking, spentOn=FRIDAY, description="Rent",
+                      cadCents=180000)
+    assert first.status_code == 201
+    monkeypatch.setattr(pounds, "LIMIT_MINOR", 50000)
+
+    refused = auth_post(client, booking, spentOn=FRIDAY, description="Tea",
+                        cadCents=100)
+    assert refused.status_code == 400
+    message = refused.get_json()["error"]
+    assert "-£" in message, message
+    assert "about CA$0.00" in message, message

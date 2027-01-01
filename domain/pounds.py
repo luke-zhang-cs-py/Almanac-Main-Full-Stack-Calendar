@@ -214,7 +214,10 @@ def legs(on):
             "Check the date, or refresh the rate file.")
 
     for back in range(MAX_LOOKBACK_DAYS + 1):
-        day = (on - dt.timedelta(days=back)).isoformat()
+        try:
+            day = (on - dt.timedelta(days=back)).isoformat()
+        except OverflowError:
+            break           # walked off the start of the calendar: year 1
         found = table.get(day)
         if found and FROM in found and TO in found:
             return found[FROM], found[TO], day
@@ -444,7 +447,7 @@ def create(user_id, draft, conn=None):
             raise PoundError(
                 f"That would take you past the {money(LIMIT_MINOR)} limit. "
                 f"{money(left)} is left, which is about "
-                f"{money(max(0, from_pounds(left, *legs(draft.spent_on)[:2])), FROM)}"
+                f"{money(from_pounds(max(0, left), *legs(draft.spent_on)[:2]), FROM)}"
                 f" at that day's rate.")
 
         return db.insert(
