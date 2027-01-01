@@ -80,7 +80,14 @@ def _server_offset_minutes(date_iso):
     wall clock, so this machine's offset is what a label has to match.
     """
     noon = dt.datetime.strptime(date_iso, DATE_FORMAT).replace(hour=12)
-    return int(noon.astimezone().utcoffset().total_seconds() // 60)
+    try:
+        local = noon.astimezone()
+    except (OverflowError, OSError):
+        # Outside what this platform's C library converts: on Windows that
+        # is anything before 1970 or past early 3001, and it raised OSError
+        # out of an import. No offset means none, rather than a guess.
+        return None
+    return int(local.utcoffset().total_seconds() // 60)
 
 
 def is_local_clock(date_iso, label):
@@ -100,8 +107,13 @@ def is_local_clock(date_iso, label):
     """
     if not label:
         return True
-    offset = ZONE_OFFSETS.get(label)
-    return offset is not None and offset == _server_offset_minutes(date_iso)
+    # The label comes out of a file somebody was handed, so it may not be
+    # text at all; a list here used to raise TypeError out of the lookup.
+    offset = ZONE_OFFSETS.get(label) if isinstance(label, str) else None
+    if offset is None:
+        return False
+    server = _server_offset_minutes(date_iso)
+    return server is not None and offset == server
 
 
 def _clean_time(value):

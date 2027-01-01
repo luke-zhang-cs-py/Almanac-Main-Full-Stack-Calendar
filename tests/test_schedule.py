@@ -379,3 +379,49 @@ def test_a_class_whose_email_was_not_taken_is_still_marked(client, booking,
 
     assert notifications.send_schedule_reminders() == 0
     assert sent("schedule_soon") == []
+
+
+# ------------------------------------------------- found by the fourth audit
+
+
+def test_a_label_that_is_not_text_is_not_local(client, booking):
+    """`tz` comes out of a file somebody was handed. A list there went
+    straight into a dict lookup and raised TypeError, so the whole import
+    was a 500."""
+    got = client.post("/api/schedule/import", headers=booking["auth"],
+                      json=export({"2026-09-21": [a_class(tz=["BST"])]}))
+    assert got.status_code == 201, got.get_json()
+    assert got.get_json()["events"][0]["localClock"] is False
+
+
+@pytest.mark.parametrize("date_iso, label", [("0001-01-01", "GMT"),
+                                             ("9999-12-31", "GMT")])
+def test_a_date_the_platform_cannot_place_is_still_imported(client, booking,
+                                                            date_iso, label):
+    """Any YYYY-MM-DD is a date, but not every date is one the C library can
+    give a UTC offset for: on Windows, astimezone() raises OSError before
+    1970 and past early 3001, and the import was a 500. On Linux these two
+    convert."""
+    got = client.post("/api/schedule/import", headers=booking["auth"],
+                      json=export({date_iso: [a_class(tz=label)]}))
+    assert got.status_code == 201, got.get_json()
+
+
+def test_an_offset_the_platform_refuses_means_not_local(ctx, monkeypatch):
+    """The arm above, pinned so it runs everywhere rather than only on the
+    platforms whose C library refuses those years. No offset can be known,
+    so no label can be shown to match it -- which by the module's own rule
+    means not local, and so no reminder at a time nobody can vouch for."""
+    import datetime as real_dt
+    import types
+
+    class Unplaceable(real_dt.datetime):
+        def astimezone(self, tz=None):
+            raise OSError(22, "Invalid argument")
+
+    monkeypatch.setattr(schedule, "dt", types.SimpleNamespace(
+        datetime=Unplaceable, timedelta=real_dt.timedelta))
+    assert schedule._server_offset_minutes("2026-09-21") is None
+    assert schedule.is_local_clock("2026-09-21", "GMT") is False
+    assert schedule.is_local_clock("2026-09-21", None) is True
+
