@@ -260,6 +260,17 @@ def send_test(to, sent_by):
 # ---------------------------------------------------------------------------
 # Reminders
 # ---------------------------------------------------------------------------
+def _confirmed_starting_between(now, cutoff):
+    """Confirmed appointments starting from `now` up to `cutoff`, soonest
+    first. Both reminder sweeps ask exactly this; only the window differs."""
+    return db.query(
+        _APPOINTMENT_SELECT
+        + " WHERE a.status = 'confirmed' AND (a.date || ' ' || a.start_time) BETWEEN ? AND ?"
+        " ORDER BY a.date, a.start_time",
+        (now.strftime("%Y-%m-%d %H:%M"), cutoff.strftime("%Y-%m-%d %H:%M")),
+    )
+
+
 def send_due_reminders(now=None):
     """
     Mail everyone whose appointment starts within REMINDER_HOURS_BEFORE.
@@ -271,12 +282,7 @@ def send_due_reminders(now=None):
     now = now or dt.datetime.now()
     cutoff = now + dt.timedelta(hours=current_app.config["REMINDER_HOURS_BEFORE"])
 
-    rows = db.query(
-        _APPOINTMENT_SELECT
-        + " WHERE a.status = 'confirmed' AND (a.date || ' ' || a.start_time) BETWEEN ? AND ?"
-        " ORDER BY a.date, a.start_time",
-        (now.strftime("%Y-%m-%d %H:%M"), cutoff.strftime("%Y-%m-%d %H:%M")),
-    )
+    rows = _confirmed_starting_between(now, cutoff)
 
     queued = sum(_remind_both_sides(appt, now) for appt in rows)
     if queued:
@@ -311,12 +317,7 @@ def send_imminent_reminders(now=None):
     cutoff = now + dt.timedelta(
         minutes=current_app.config["IMMINENT_MINUTES_BEFORE"])
 
-    rows = db.query(
-        _APPOINTMENT_SELECT
-        + " WHERE a.status = 'confirmed' AND (a.date || ' ' || a.start_time) BETWEEN ? AND ?"
-        " ORDER BY a.date, a.start_time",
-        (now.strftime("%Y-%m-%d %H:%M"), cutoff.strftime("%Y-%m-%d %H:%M")),
-    )
+    rows = _confirmed_starting_between(now, cutoff)
 
     queued = sum(_nudge_both_sides(appt, now) for appt in rows)
     if queued:
@@ -346,12 +347,17 @@ def send_schedule_reminders(now=None):
     minutes = current_app.config["IMMINENT_MINUTES_BEFORE"]
     queued = 0
     for row in schedule.due_for_reminder(now, minutes):
+        # Claimed before sending, not marked after. Two sweeps that both
+        # read this row used to both send, since nothing else de-duplicates
+        # a class; now only the one whose claim moved the row goes on. The
+        # claim stands whatever the mailer decides: a send that failed is
+        # recorded in email_log and retried from there, and re-queueing it
+        # from here on the next scan would be a second message about one
+        # class.
+        if not schedule.claim_reminder(row["id"], now):
+            continue
         if _remind_about_class(row, now):
             queued += 1
-        # Marked whatever the mailer decided. A send that failed is recorded
-        # in email_log and retried from there; re-queueing it from here on
-        # the next scan would be a second message about one class.
-        schedule.mark_reminded(row["id"], now)
 
     if queued:
         log.info("schedule scan queued %s email(s)", queued)

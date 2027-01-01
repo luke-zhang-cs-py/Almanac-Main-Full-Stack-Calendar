@@ -10,8 +10,10 @@ somebody can see it, while this runs on a thread nobody is watching.
 
 Deliberately a plain thread rather than Celery or APScheduler. It keeps the
 project dependency-free and one process is plenty at this scale. If you ever
-run several web workers they will all scan, and the unique index on email_log
-means people still get one message each. On a bigger deployment you would
+run several web workers they will all scan, and every message is claimed
+before it is sent -- the unique index on email_log for appointments, the
+nudge count for coffee chats, reminded_at for imported classes -- so people
+still get one message each. On a bigger deployment you would
 drop this and point cron at POST /api/admin/emails/run-reminders and
 POST /api/coffee/run-nudges instead, which is why both of those endpoints
 exist.
@@ -79,9 +81,9 @@ def sweep():
     """One pass: the day-before reminders, the half-hour nudges, the
     imported timetable, then coffee chat follow-ups.
 
-    Both rides on one tick rather than two timers, so the process keeps one
-    background loop and one place for it to go wrong. Each half is isolated:
-    a failing nudge sweep must not stop reminders going out, and neither may
+    All four ride on one tick rather than four timers, so the process keeps
+    one background loop and one place for it to go wrong. Each is isolated:
+    a failing nudge sweep must not stop reminders going out, and none may
     kill the thread, because a dead scheduler is silent and nobody notices
     until the day somebody misses an appointment.
     """

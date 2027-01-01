@@ -80,7 +80,15 @@ def _server_offset_minutes(date_iso):
     wall clock, so this machine's offset is what a label has to match.
     """
     noon = dt.datetime.strptime(date_iso, DATE_FORMAT).replace(hour=12)
-    return int(noon.astimezone().utcoffset().total_seconds() // 60)
+    try:
+        local = noon.astimezone()
+    except (OverflowError, OSError, ValueError):
+        # Outside what this platform can convert, and it raised out of an
+        # import: on Windows OSError before 1970 or past early 3001; on
+        # Linux ValueError for 9999-12-31, whose noon is already year 10000
+        # in UTC. No offset means none, rather than a guess.
+        return None
+    return int(local.utcoffset().total_seconds() // 60)
 
 
 def is_local_clock(date_iso, label):
@@ -100,8 +108,13 @@ def is_local_clock(date_iso, label):
     """
     if not label:
         return True
-    offset = ZONE_OFFSETS.get(label)
-    return offset is not None and offset == _server_offset_minutes(date_iso)
+    # The label comes out of a file somebody was handed, so it may not be
+    # text at all; a list here used to raise TypeError out of the lookup.
+    offset = ZONE_OFFSETS.get(label) if isinstance(label, str) else None
+    if offset is None:
+        return False
+    server = _server_offset_minutes(date_iso)
+    return server is not None and offset == server
 
 
 def _clean_time(value):
@@ -113,9 +126,12 @@ def _clean_time(value):
 
 
 def _clean_date(value):
+    # isoformat() rather than strftime(DATE_FORMAT): glibc's %Y does not
+    # zero-pad a year below 1000, so on Linux "0001-01-01" came back as
+    # "1-01-01" -- a string that no longer parses as the date it was.
     try:
-        return dt.datetime.strptime(str(value).strip(), DATE_FORMAT).strftime(
-            DATE_FORMAT)
+        return dt.datetime.strptime(str(value).strip(),
+                                    DATE_FORMAT).date().isoformat()
     except (ValueError, TypeError, AttributeError):
         return None
 
@@ -211,11 +227,11 @@ def delete(event_id, owner_id, conn=None):
 
 def clear(user_id, conn=None):
     """Drop the whole imported timetable. The planner is the source of
-    truth, so starting again from a fresh export is a normal thing to do."""
-    rows = list_for_user(user_id, conn=conn)
-    db.execute("DELETE FROM schedule_events WHERE user_id = ?", (user_id,),
-               conn=conn)
-    return len(rows)
+    truth, so starting again from a fresh export is a normal thing to do.
+    Returns how many rows went."""
+    return db.execute_rowcount(
+        "DELETE FROM schedule_events WHERE user_id = ?", (user_id,),
+        conn=conn)
 
 
 def due_for_reminder(now, minutes, conn=None):
@@ -236,10 +252,20 @@ def due_for_reminder(now, minutes, conn=None):
         conn=conn)
 
 
-def mark_reminded(event_id, when=None, conn=None):
-    db.execute("UPDATE schedule_events SET reminded_at = ? WHERE id = ?",
-               ((when or dt.datetime.now()).strftime(
-                   db.TIMESTAMP_FORMAT), event_id), conn=conn)
+def claim_reminder(event_id, when=None, conn=None):
+    """Mark one row reminded, once. Returns whether this caller won.
+
+    A compare-and-swap rather than a plain UPDATE: it only moves a row that
+    is still unmarked. Several sweeps can read the same due row -- one per
+    web worker, or a worker and cron -- and the mark is the only thing that
+    de-duplicates a class, so only the caller that actually set it may send.
+    The same shape as coffee_chats.record_nudge.
+    """
+    return db.execute_rowcount(
+        "UPDATE schedule_events SET reminded_at = ? "
+        "WHERE id = ? AND reminded_at IS NULL",
+        ((when or dt.datetime.now()).strftime(db.TIMESTAMP_FORMAT), event_id),
+        conn=conn) > 0
 
 
 def view(row):

@@ -14,10 +14,18 @@ boundary again by the machine's offset.
 """
 
 import datetime as dt
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
 
 import pytest
 
 from core import database as db
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 TIMESTAMPED = [
     ("users", "created_at"),
@@ -167,3 +175,42 @@ def test_both_backends_declare_every_column_the_same_type():
     assert len(sqlite) >= 9
     for table in sqlite:
         assert sqlite[table] == postgres[table], table
+
+
+# ------------------------------------------------------- the browser's "today"
+
+NODE = shutil.which("node")
+
+
+@pytest.mark.skipif(NODE is None, reason="no node to run the app's script in")
+def test_the_app_s_today_is_the_browser_s_own_calendar_day():
+    """static/js/app.js seeds the booking date, its `min`, the blocked-date
+    `min` and the pound wallet's date from todayISO(). That read
+    toISOString(), which is UTC's date, not the person's: from 19:00 in
+    Toronto it is already tomorrow there, so the picker opened on tomorrow
+    and refused to go back to the evening slots still left today -- and east
+    of Greenwich, just after midnight, it opened on yesterday.
+
+    The clock is pinned to one instant with its local fields set by hand,
+    because node on Windows ignores TZ; the same instant is 20:30 on the
+    30th in Toronto and 01:30 on the 31st in UTC."""
+    source = io.open(os.path.join(ROOT, "static", "js", "app.js"),
+                     encoding="utf-8").read()
+    found = re.search(r"^function todayISO\(\) \{$.*?^\}$", source,
+                      re.S | re.M)
+    assert found, "todayISO() is no longer a top-level function in app.js"
+    script = """
+class Evening extends Date {
+  constructor() { super(Date.UTC(2026, 11, 31, 1, 30)); }
+  getFullYear() { return 2026; }
+  getMonth() { return 11; }
+  getDate() { return 30; }
+}
+const todayISO = new Function("Date", %s + "\\nreturn todayISO;")(Evening);
+process.stdout.write(todayISO());
+""" % json.dumps(found.group(0))
+    done = subprocess.run([NODE, "-e", script], capture_output=True,
+                          text=True, timeout=120)
+    assert done.returncode == 0, done.stderr
+    assert done.stdout == "2026-12-30", (
+        "the browser's date is the 30th; %r is UTC's" % done.stdout)

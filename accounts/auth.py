@@ -30,11 +30,14 @@ def create_token(user: dict) -> str:
         "iat": now,
         "exp": now + datetime.timedelta(hours=current_app.config["JWT_EXP_HOURS"]),
     }
-    return jwt.encode(payload, current_app.config["SECRET_KEY"], algorithm="HS256")
+    return jwt.encode(payload, current_app.config["SECRET_KEY"],
+                      algorithm=current_app.config["JWT_ALGORITHM"])
 
 
 def decode_token(token: str):
-    return jwt.decode(token, current_app.config["SECRET_KEY"], algorithms=["HS256"])
+    # Exactly one accepted algorithm: the one create_token signs with.
+    return jwt.decode(token, current_app.config["SECRET_KEY"],
+                      algorithms=[current_app.config["JWT_ALGORITHM"]])
 
 
 BEARER = "Bearer "

@@ -6,7 +6,7 @@ Run it on its own:
     python -m scripts.login_page
     -> open http://localhost:5006
 
-It creates its own SQLite file (login_users.db) next to this script and
+It creates its own SQLite file (login_users.db) at the project root and
 exposes /api/auth/register, /api/auth/login, /api/auth/me — the same
 shape used by the full Almanac appointment app, so if you point it at
 that project's appointments.db it will recognize the same accounts.

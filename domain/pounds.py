@@ -214,7 +214,10 @@ def legs(on):
             "Check the date, or refresh the rate file.")
 
     for back in range(MAX_LOOKBACK_DAYS + 1):
-        day = (on - dt.timedelta(days=back)).isoformat()
+        try:
+            day = (on - dt.timedelta(days=back)).isoformat()
+        except OverflowError:
+            break           # walked off the start of the calendar: year 1
         found = table.get(day)
         if found and FROM in found and TO in found:
             return found[FROM], found[TO], day
@@ -426,12 +429,13 @@ def create(user_id, draft, conn=None):
     separate statements with nothing tying them together: two requests for
     the same user could each read the total before either had inserted, each
     see room under the limit, and both commit, carrying the total past
-    LIMIT_MINOR by however much the second one added -- appointments.py's
-    equivalent race is closed with a unique index, but there is no row shape
+    LIMIT_MINOR by however much the second one added. There is no row shape
     here a unique index could constrain, since the limit is on a computed sum
     rather than a duplicate. db.lock_for_write takes the write lock before
-    the read instead, so a second, concurrent create() blocks until the first
-    one has committed and then reads the total the first one actually left.
+    the read instead -- the booking paths in routes/appointment_routes.py
+    and coffee_chats.book now do the same -- so a second, concurrent create()
+    blocks until the first one has committed and then reads the total the
+    first one actually left.
     """
     draft.validate()
     got = quote(draft.cad_cents, draft.spent_on)
@@ -444,7 +448,7 @@ def create(user_id, draft, conn=None):
             raise PoundError(
                 f"That would take you past the {money(LIMIT_MINOR)} limit. "
                 f"{money(left)} is left, which is about "
-                f"{money(max(0, from_pounds(left, *legs(draft.spent_on)[:2])), FROM)}"
+                f"{money(from_pounds(max(0, left), *legs(draft.spent_on)[:2]), FROM)}"
                 f" at that day's rate.")
 
         return db.insert(

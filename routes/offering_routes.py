@@ -9,15 +9,19 @@ menu defeats the point -- the same reasoning that keeps the coffee chat
 booking page open to a token holder.
 """
 
-from flask import Blueprint, g, jsonify, request
+from flask import Blueprint, g, jsonify
 
 from core import database as db
 from domain import offerings
 from accounts.auth import roles_required, token_required
-from domain.offerings import OfferingError
-from routes import fail
+from domain.offerings import OfferingError, OfferingNotFound
+from routes import fail, json_object, not_text
 
 bp = Blueprint("offering_routes", __name__, url_prefix="/api")
+
+# The fields an offering keeps as text, as the wire spells them.
+TEXT_FIELDS = ("title", "category", "summary", "description", "level",
+               "currency")
 
 
 # ------------------------------------------------------------------ public
@@ -88,8 +92,12 @@ def my_offerings():
 @token_required
 @roles_required("provider", "admin")
 def create_offering():
+    body = json_object()
+    problem = not_text(body, *TEXT_FIELDS)
+    if problem:
+        return fail(problem)
     try:
-        draft = offerings.OfferingDraft.from_payload(request.get_json(silent=True))
+        draft = offerings.OfferingDraft.from_payload(body)
         new_id = offerings.create(g.current_user["id"], draft)
     except OfferingError as exc:
         return fail(exc)
@@ -100,15 +108,11 @@ def create_offering():
 @token_required
 @roles_required("provider", "admin")
 def update_offering(offering_id):
-    body = request.get_json(silent=True) or {}
-    fields = {
-        "title": body.get("title"),
-        "category": body.get("category"),
-        "summary": body.get("summary"),
-        "description": body.get("description"),
-        "level": body.get("level"),
-        "currency": body.get("currency"),
-    }
+    body = json_object()
+    problem = not_text(body, *TEXT_FIELDS)
+    if problem:
+        return fail(problem)
+    fields = {name: body.get(name) for name in TEXT_FIELDS}
     for src, dest in (("durationMin", "duration_min"), ("priceCents", "price_cents"),
                       ("sortOrder", "sort_order"), ("isActive", "is_active")):
         if body.get(src) is not None:
@@ -119,7 +123,7 @@ def update_offering(offering_id):
     try:
         updated = offerings.update(offering_id, g.current_user["id"], **fields)
     except OfferingError as exc:
-        return fail(exc, 404 if "not found" in str(exc).lower() else 400)
+        return fail(exc, 404 if isinstance(exc, OfferingNotFound) else 400)
     return jsonify({"offering": offerings.owner_view(updated)})
 
 

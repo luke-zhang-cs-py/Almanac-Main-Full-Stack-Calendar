@@ -29,8 +29,12 @@ function toast(message, type = "info") {
   setTimeout(() => node.remove(), 4000);
 }
 function todayISO() {
+  // The browser's own calendar day. toISOString() is UTC's, which from
+  // 19:00 in Toronto is already tomorrow: the booking picker opened on the
+  // wrong day and its `min` hid the evening slots still left today.
   const d = new Date();
-  return d.toISOString().slice(0, 10);
+  const two = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 }
 
 /* ---------------------------------------------------------------- */

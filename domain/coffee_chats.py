@@ -74,6 +74,15 @@ class InviteError(Exception):
     """Something the caller can act on: bad input, wrong state, taken slot."""
 
 
+class InviteNotFound(InviteError):
+    """No such invite for this host: a 404 rather than a 400."""
+
+
+class SlotTaken(InviteError):
+    """The slot went while the guest was choosing. A conflict they can
+    resolve by picking again, so a 409 rather than a 400."""
+
+
 def _now():
     return datetime.now()
 
@@ -132,13 +141,21 @@ class InviteRequest:
             duration = int(body.get("duration") or DEFAULT_DURATION_MIN)
         except (TypeError, ValueError):
             raise InviteError("Duration must be a number of minutes.")
+        # A query parameter, so it is a number or nothing: a list here used
+        # to reach sqlite3, which cannot bind one, and the host got a 500.
+        offering_id = body.get("offeringId")
+        if offering_id is not None:
+            try:
+                offering_id = int(offering_id)
+            except (TypeError, ValueError):
+                raise InviteError("offeringId must be a number.")
         return cls(
             guest_email=body.get("email"),
             guest_name=body.get("name"),
             topic=body.get("topic"),
             message=body.get("message"),
             duration_min=duration,
-            offering_id=body.get("offeringId"),
+            offering_id=offering_id,
         )
 
     def normalised_email(self):
@@ -402,9 +419,15 @@ def book(token, date_str, start_time, guest_name=None, note=None):
     # zero-padded strings, so it is normalised before anything compares it.
     start_time = begin.strftime("%H:%M")
     end_time = (begin + timedelta(minutes=invite["duration_min"])).strftime("%H:%M")
+    # Read here, before the first write, rather than where they are used.
+    # The name used to be tidied up after the claim and the insert, so a
+    # name that was not text raised with the link spent, the slot held and
+    # the invite pointing at no appointment.
+    recorded_name = (guest_name or "").strip() or None
+    said = note.strip() if note else None
 
     if not is_slot_free(invite["host_id"], date_str, start_time, end_time):
-        raise InviteError(TAKEN)
+        raise SlotTaken(TAKEN)
 
     guest = _find_or_create_guest(invite["guest_email"],
                                   guest_name or invite["guest_name"])
@@ -412,7 +435,7 @@ def book(token, date_str, start_time, guest_name=None, note=None):
     topic = invite["topic"] or "Coffee chat"
     notes = f"Coffee chat: {topic}"
     if note:
-        notes += f"\n\nFrom {guest['name']}: {note.strip()}"
+        notes += f"\n\nFrom {guest['name']}: {said}"
 
     if not _claim(invite):
         raise InviteError("This invite has already been used to book a time.")
@@ -420,7 +443,7 @@ def book(token, date_str, start_time, guest_name=None, note=None):
     conn = db.lock_for_write("appointments")
     try:
         if not is_slot_free(invite["host_id"], date_str, start_time, end_time):
-            raise InviteError(TAKEN)
+            raise SlotTaken(TAKEN)
         appointment_id = db.insert(
             """INSERT INTO appointments
                (provider_id, client_id, date, start_time, end_time, status, notes)
@@ -433,13 +456,13 @@ def book(token, date_str, start_time, guest_name=None, note=None):
         if isinstance(exc, InviteError):
             raise
         log.info("coffee booking lost a race: %s", exc)
-        raise InviteError(TAKEN)
+        raise SlotTaken(TAKEN)
 
     db.execute(
         """UPDATE coffee_invites
            SET appointment_id = ?, guest_name = COALESCE(?, guest_name)
            WHERE id = ?""",
-        (appointment_id, (guest_name or "").strip() or None, invite["id"]))
+        (appointment_id, recorded_name, invite["id"]))
     return get_invite(invite["id"]), appointment_id
 
 
@@ -463,7 +486,7 @@ def decline(token, reason=None):
 def revoke(invite_id, host_id):
     invite = get_invite(invite_id)
     if not invite or invite["host_id"] != host_id:
-        raise InviteError("Invite not found.")
+        raise InviteNotFound("Invite not found.")
     if invite["status"] == "booked":
         raise InviteError("That invite is already booked. Cancel the appointment instead.")
     db.execute("UPDATE coffee_invites SET status = 'revoked' WHERE id = ?", (invite_id,))
@@ -572,10 +595,11 @@ def stats_for_host(host_id):
         "SELECT status, COUNT(*) AS n FROM coffee_invites WHERE host_id = ? GROUP BY status",
         (host_id,))
     counts = {r["status"]: r["n"] for r in rows}
-    sent = sum(counts.values())
+    # Every invite in any state -- not the ones whose status is "sent".
+    total = sum(counts.values())
     booked = counts.get("booked", 0)
     return {
-        "total": sent,
+        "total": total,
         "byStatus": counts,
-        "bookedRate": round(booked / sent, 3) if sent else None,
+        "bookedRate": round(booked / total, 3) if total else None,
     }

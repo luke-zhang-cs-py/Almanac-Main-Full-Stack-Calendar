@@ -52,7 +52,11 @@ class OfferingError(Exception):
     """Something the caller can fix: bad price, bad duration, unknown id."""
 
 
-def money(price_cents, currency="CAD"):
+class OfferingNotFound(OfferingError):
+    """No such offering among the caller's own: a 404 rather than a 400."""
+
+
+def money(price_cents, currency=DEFAULT_CURRENCY):
     """Render a price the way a person reads it.
 
     Free is worth saying in words. A price that happens to be a round number
@@ -171,7 +175,7 @@ def update(offering_id, owner_id, **patch):
     """
     existing = get(offering_id)
     if not existing or existing["provider_id"] != owner_id:
-        raise OfferingError("Offering not found.")
+        raise OfferingNotFound("Offering not found.")
 
     # Patchable columns are the draft's fields plus is_active, which is not
     # something you set when creating one. Deriving it from OfferingDraft
@@ -201,7 +205,7 @@ def deactivate(offering_id, owner_id):
     """
     existing = get(offering_id)
     if not existing or existing["provider_id"] != owner_id:
-        raise OfferingError("Offering not found.")
+        raise OfferingNotFound("Offering not found.")
     db.execute("UPDATE offerings SET is_active = 0 WHERE id = ?", (offering_id,))
     return get(offering_id)
 

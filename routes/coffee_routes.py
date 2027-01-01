@@ -21,8 +21,8 @@ from domain import coffee_chats
 from notify import coffee_notifications
 from core import database as db
 from accounts.auth import roles_required, token_required
-from domain.coffee_chats import InviteError
-from routes import fail
+from domain.coffee_chats import InviteError, InviteNotFound, SlotTaken
+from routes import fail, json_object, not_text
 
 bp = Blueprint("coffee_routes", __name__, url_prefix="/api/coffee")
 
@@ -67,8 +67,12 @@ def _public_view(invite, host):
 @token_required
 @roles_required("provider", "admin")
 def create_invite():
+    body = json_object()
+    problem = not_text(body, "email", "name", "topic", "message")
+    if problem:
+        return fail(problem)
     try:
-        ask = coffee_chats.InviteRequest.from_payload(request.get_json(silent=True))
+        ask = coffee_chats.InviteRequest.from_payload(body)
         invite = coffee_chats.create_invite(g.current_user["id"], ask)
     except InviteError as exc:
         return fail(exc)
@@ -121,7 +125,7 @@ def revoke(invite_id):
     try:
         invite = coffee_chats.revoke(invite_id, g.current_user["id"])
     except InviteError as exc:
-        return fail(exc, 404 if "not found" in str(exc).lower() else 400)
+        return fail(exc, 404 if isinstance(exc, InviteNotFound) else 400)
     return jsonify({"invite": coffee_chats.host_view(invite)})
 
 
@@ -163,7 +167,10 @@ def view_invite(token):
 
 @bp.post("/public/<token>/book")
 def book(token):
-    body = request.get_json(silent=True) or {}
+    body = json_object()
+    problem = not_text(body, "name", "note")
+    if problem:
+        return fail(problem)
     try:
         invite, appointment_id = coffee_chats.book(
             token=token,
@@ -175,8 +182,7 @@ def book(token):
     except InviteError as exc:
         # 409 for a slot that was taken while the page was open: it is a
         # conflict the guest can resolve by picking again, not a bad request.
-        taken = str(exc) == coffee_chats.TAKEN
-        return fail(exc, 409 if taken else 400)
+        return fail(exc, 409 if isinstance(exc, SlotTaken) else 400)
 
     # The guest gets the standard confirmation, because from their side this is
     # simply a booking. The host gets the coffee-specific one instead of the
@@ -197,7 +203,10 @@ def book(token):
 
 @bp.post("/public/<token>/decline")
 def decline(token):
-    body = request.get_json(silent=True) or {}
+    body = json_object()
+    problem = not_text(body, "reason")
+    if problem:
+        return fail(problem)
     try:
         invite = coffee_chats.decline(token, body.get("reason"))
     except InviteError as exc:
