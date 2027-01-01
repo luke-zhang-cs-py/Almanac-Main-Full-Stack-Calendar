@@ -248,10 +248,20 @@ def due_for_reminder(now, minutes, conn=None):
         conn=conn)
 
 
-def mark_reminded(event_id, when=None, conn=None):
-    db.execute("UPDATE schedule_events SET reminded_at = ? WHERE id = ?",
-               ((when or dt.datetime.now()).strftime(
-                   db.TIMESTAMP_FORMAT), event_id), conn=conn)
+def claim_reminder(event_id, when=None, conn=None):
+    """Mark one row reminded, once. Returns whether this caller won.
+
+    A compare-and-swap rather than a plain UPDATE: it only moves a row that
+    is still unmarked. Several sweeps can read the same due row -- one per
+    web worker, or a worker and cron -- and the mark is the only thing that
+    de-duplicates a class, so only the caller that actually set it may send.
+    The same shape as coffee_chats.record_nudge.
+    """
+    return db.execute_rowcount(
+        "UPDATE schedule_events SET reminded_at = ? "
+        "WHERE id = ? AND reminded_at IS NULL",
+        ((when or dt.datetime.now()).strftime(db.TIMESTAMP_FORMAT), event_id),
+        conn=conn) > 0
 
 
 def view(row):

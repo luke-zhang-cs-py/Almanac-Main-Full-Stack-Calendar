@@ -346,12 +346,17 @@ def send_schedule_reminders(now=None):
     minutes = current_app.config["IMMINENT_MINUTES_BEFORE"]
     queued = 0
     for row in schedule.due_for_reminder(now, minutes):
+        # Claimed before sending, not marked after. Two sweeps that both
+        # read this row used to both send, since nothing else de-duplicates
+        # a class; now only the one whose claim moved the row goes on. The
+        # claim stands whatever the mailer decides: a send that failed is
+        # recorded in email_log and retried from there, and re-queueing it
+        # from here on the next scan would be a second message about one
+        # class.
+        if not schedule.claim_reminder(row["id"], now):
+            continue
         if _remind_about_class(row, now):
             queued += 1
-        # Marked whatever the mailer decided. A send that failed is recorded
-        # in email_log and retried from there; re-queueing it from here on
-        # the next scan would be a second message about one class.
-        schedule.mark_reminded(row["id"], now)
 
     if queued:
         log.info("schedule scan queued %s email(s)", queued)

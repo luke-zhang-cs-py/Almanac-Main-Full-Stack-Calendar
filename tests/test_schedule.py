@@ -425,3 +425,21 @@ def test_an_offset_the_platform_refuses_means_not_local(ctx, monkeypatch):
     assert schedule.is_local_clock("2026-09-21", "GMT") is False
     assert schedule.is_local_clock("2026-09-21", None) is True
 
+
+def test_two_sweeps_that_read_the_same_class_send_one_email(client, booking,
+                                                           ctx, monkeypatch):
+    """scheduler.py says several web workers may each run the sweep, and
+    that email_log's unique index keeps that safe. It does for appointments,
+    but that index is declared WHERE appointment_id IS NOT NULL and a class
+    is not an appointment. The row was marked *after* sending, so two sweeps
+    that both read it before either had marked it each sent one."""
+    from notify import notifications
+    import_one(client, booking, 20)
+    read_by_the_other_worker = schedule.due_for_reminder(dt.datetime.now(), 30)
+    assert len(read_by_the_other_worker) == 1
+
+    assert notifications.send_schedule_reminders() == 1
+    monkeypatch.setattr(schedule, "due_for_reminder",
+                        lambda now, minutes, conn=None: read_by_the_other_worker)
+    assert notifications.send_schedule_reminders() == 0
+    assert len(sent("schedule_soon")) == 1
