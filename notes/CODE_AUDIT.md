@@ -1,5 +1,74 @@
 # Code audit
 
+## 2027-01-01: fourth pass
+
+Baseline **680 passed, 26 skipped, 0 failed** on Python 3.12, 100% of
+2,752 statements and 690 branches. After: **709 passed, 26 skipped,
+0 failed** (29 new tests; the 26 skips are the same ones, for the same
+reasons), 100% of 2,822 statements and 720 branches. flake8
+(`E9,F63,F7,F82,F401,F811,F841,E722`) clean before and after.
+
+The main finding came from a probe rather than from reading: every JSON
+field of every endpoint, sent as a number, a float, a bool, a list and an
+object, plus a few dates at the edges of the calendar. 130 probes answered
+500 -- 33 text fields across 11 endpoints, the unauthenticated ones
+included, and four date and label cases in the schedule import and the
+pound quote. After, none do.
+
+### Bugs fixed
+
+| Bug | Kind | Test that covers it |
+|---|---|---|
+| **A JSON value of the wrong type was a 500.** Handlers `.strip()`ped text fields or bound them straight into SQL, so a number or a list where a name, email, note or title belonged raised. A body that was not a JSON object failed on `.get()`. Now `routes.json_object()` and `routes.not_text()` at the boundary; availability uses `is_hhmm()`; `offeringId` must be a number. | runtime, input validation | `test_refusals.py`: one test per endpoint over its text fields, and `test_a_body_that_is_not_a_json_object_is_not_a_crash` |
+| **A refused guest booking was half-written.** `coffee_chats.book()` tidied the guest's name after claiming the invite and inserting the appointment, so a name that was not text raised with the link spent, the slot held, the invite `booked` with no `appointment_id`, and no email sent. Reachable by anybody holding a link. Now read before the first write. | logical, data integrity | `test_coffee_edges.py::test_a_guest_name_that_is_not_text_books_nothing`, `::test_book_reads_everything_before_it_writes_anything` |
+| **Two sweeps could mail one class twice.** `send_schedule_reminders()` sent and then marked `reminded_at` unconditionally; email_log's index does nothing for a class, so two workers (which `scheduler.py` says are safe) that read the row together both sent. Now `schedule.claim_reminder()`, a compare-and-swap, before sending. | concurrency, integration | `test_schedule.py::test_two_sweeps_that_read_the_same_class_send_one_email` |
+| **An odd label or date 500'd an import.** A list as `tz` raised TypeError in the lookup; on Windows `astimezone()` raises OSError before 1970 and past early 3001. Neither is now local, so neither is reminded about. | runtime, platform | `test_schedule.py::test_a_label_that_is_not_text_is_not_local`, `::test_a_date_the_platform_cannot_place_is_still_imported`, `::test_an_offset_the_platform_refuses_means_not_local` |
+| **A date in year 1 500'd the pound wallet.** The walk back to the last rate stepped off the calendar (OverflowError). Now "No published rate". | out-of-bounds | `test_pounds.py::test_a_date_before_any_rate_could_exist_is_refused_not_a_500` |
+| **An overspent budget was offered back as dollars.** The over-limit refusal converted what is left with `from_pounds()`, which takes the absolute value, so a negative remainder read as dollars still available; the `max(0, …)` around it could never apply. | logical | `test_pounds.py::test_a_budget_already_gone_offers_no_dollars_to_spend` |
+| **Two signups racing for one address got a 500.** The check-then-insert lost to the UNIQUE constraint and its IntegrityError escaped. Now a 409 with the check's own sentence. | concurrency | `test_accounts_api.py::test_two_signups_racing_for_one_address_are_a_conflict_not_a_crash` |
+| **The app's "today" was UTC's.** `todayISO()` in `static/js/app.js` used `toISOString()`, so from 19:00 in Toronto the booking picker opened on tomorrow and its `min` hid today's evening slots. | functional, timezone | `test_timestamps.py::test_the_app_s_today_is_the_browser_s_own_calendar_day` (node) |
+
+### Refactors (no behaviour change)
+
+* The HTTP status now comes from the error's type (`InviteNotFound`,
+  `SlotTaken`, `OfferingNotFound`) instead of matching its wording.
+* One query for both reminder sweeps.
+* `_SQLITE_NOW` / `_POSTGRES_NOW` and `Config.JWT_ALGORITHM` were defined
+  and never read; they are now the only spelling of what they name.
+* Stale comments corrected, two misleading names (`sent`, `now`) renamed,
+  `schedule.clear()` returns the DELETE's rowcount.
+
+### Maintenance types
+
+* **Corrective**: the eight bugs above.
+* **Adaptive**: `actions/checkout` and `actions/setup-python` to v7.
+  Python 3.10 reached end of life in October 2026 and is still in the CI
+  matrix and the README badge; that is left for a decision.
+* **Perfective**: errors as types rather than sentences.
+* **Preventive**: the wrong-type probe turned into tests for every text
+  field; a claim before every reminder that has no unique index behind it.
+
+### Left for later
+
+The earlier open items, re-checked:
+
+* **The planner still treats a UK label as the browser's clock.**
+  `localClock()` compares the label with `ukZone(date)`, so in Toronto a
+  "10:00 BST" class is announced at 10:00 Eastern. The server side was
+  fixed in the third pass. It is not fixed here because the rule cannot be
+  changed alone: the event form's zone picker defaults to "BST" all year,
+  so the server's offset rule would stop reminding about every event typed
+  outside the UK, and already skips UK events typed in winter.
+* **The write-up's bug list** still stops at the second pass.
+* **The planner opens on September 2026**, now a past month on the public
+  blank calendar.
+* **`admin_update_user` ignores an unknown role**, and
+  `test_a_nonsense_role_is_ignored_not_applied` pins that, so a 400 is a
+  decision rather than a fix.
+* `token_required` and a signed token without `sub`: unchanged.
+
+---
+
 ## 2026-10-05: third pass
 
 Baseline **527 passed, 0 failed**. After: **537 passed, 0 failed** (10 new
