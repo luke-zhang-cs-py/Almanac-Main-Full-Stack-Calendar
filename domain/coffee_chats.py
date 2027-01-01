@@ -595,10 +595,11 @@ def stats_for_host(host_id):
         "SELECT status, COUNT(*) AS n FROM coffee_invites WHERE host_id = ? GROUP BY status",
         (host_id,))
     counts = {r["status"]: r["n"] for r in rows}
-    sent = sum(counts.values())
+    # Every invite in any state -- not the ones whose status is "sent".
+    total = sum(counts.values())
     booked = counts.get("booked", 0)
     return {
-        "total": sent,
+        "total": total,
         "byStatus": counts,
-        "bookedRate": round(booked / sent, 3) if sent else None,
+        "bookedRate": round(booked / total, 3) if total else None,
     }

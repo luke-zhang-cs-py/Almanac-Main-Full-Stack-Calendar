@@ -429,12 +429,13 @@ def create(user_id, draft, conn=None):
     separate statements with nothing tying them together: two requests for
     the same user could each read the total before either had inserted, each
     see room under the limit, and both commit, carrying the total past
-    LIMIT_MINOR by however much the second one added -- appointments.py's
-    equivalent race is closed with a unique index, but there is no row shape
+    LIMIT_MINOR by however much the second one added. There is no row shape
     here a unique index could constrain, since the limit is on a computed sum
     rather than a duplicate. db.lock_for_write takes the write lock before
-    the read instead, so a second, concurrent create() blocks until the first
-    one has committed and then reads the total the first one actually left.
+    the read instead -- the booking paths in routes/appointment_routes.py
+    and coffee_chats.book now do the same -- so a second, concurrent create()
+    blocks until the first one has committed and then reads the total the
+    first one actually left.
     """
     draft.validate()
     got = quote(draft.cad_cents, draft.spent_on)

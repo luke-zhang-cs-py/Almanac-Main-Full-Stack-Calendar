@@ -223,11 +223,11 @@ def delete(event_id, owner_id, conn=None):
 
 def clear(user_id, conn=None):
     """Drop the whole imported timetable. The planner is the source of
-    truth, so starting again from a fresh export is a normal thing to do."""
-    rows = list_for_user(user_id, conn=conn)
-    db.execute("DELETE FROM schedule_events WHERE user_id = ?", (user_id,),
-               conn=conn)
-    return len(rows)
+    truth, so starting again from a fresh export is a normal thing to do.
+    Returns how many rows went."""
+    return db.execute_rowcount(
+        "DELETE FROM schedule_events WHERE user_id = ?", (user_id,),
+        conn=conn)
 
 
 def due_for_reminder(now, minutes, conn=None):

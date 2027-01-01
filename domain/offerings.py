@@ -56,7 +56,7 @@ class OfferingNotFound(OfferingError):
     """No such offering among the caller's own: a 404 rather than a 400."""
 
 
-def money(price_cents, currency="CAD"):
+def money(price_cents, currency=DEFAULT_CURRENCY):
     """Render a price the way a person reads it.
 
     Free is worth saying in words. A price that happens to be a round number

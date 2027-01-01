@@ -2,7 +2,7 @@
 Database access layer.
 
 Design goal: the rest of the app (routes/, domain/calendar_logic.py) never
-sqlite3 or psycopg2 directly. It calls query()/execute() from this module.
+imports sqlite3 or psycopg2 directly. It calls query()/execute() from this module.
 That means swapping from local SQLite to a cloud Postgres database is a
 one-line environment variable change (DATABASE_URL), not a code change.
 

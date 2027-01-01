@@ -149,8 +149,8 @@ def _change_status(appt_id, new_status, refusal, then_notify):
         "UPDATE appointments SET status = ? WHERE id = ? AND status = 'confirmed'",
         (new_status, appt_id))
     if not moved:
-        now = _load(appt_id)
-        return jsonify({"error": f"Appointment is already {now['status']}"}), 409
+        current = _load(appt_id)
+        return jsonify({"error": f"Appointment is already {current['status']}"}), 409
     then_notify()
     return jsonify({new_status: True})
 

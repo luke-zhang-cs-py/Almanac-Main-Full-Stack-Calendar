@@ -81,9 +81,9 @@ def sweep():
     """One pass: the day-before reminders, the half-hour nudges, the
     imported timetable, then coffee chat follow-ups.
 
-    Both rides on one tick rather than two timers, so the process keeps one
-    background loop and one place for it to go wrong. Each half is isolated:
-    a failing nudge sweep must not stop reminders going out, and neither may
+    All four ride on one tick rather than four timers, so the process keeps
+    one background loop and one place for it to go wrong. Each is isolated:
+    a failing nudge sweep must not stop reminders going out, and none may
     kill the thread, because a dead scheduler is silent and nobody notices
     until the day somebody misses an appointment.
     """
