@@ -21,7 +21,7 @@ from domain import coffee_chats
 from notify import coffee_notifications
 from core import database as db
 from accounts.auth import roles_required, token_required
-from domain.coffee_chats import InviteError
+from domain.coffee_chats import InviteError, InviteNotFound, SlotTaken
 from routes import fail, json_object, not_text
 
 bp = Blueprint("coffee_routes", __name__, url_prefix="/api/coffee")
@@ -125,7 +125,7 @@ def revoke(invite_id):
     try:
         invite = coffee_chats.revoke(invite_id, g.current_user["id"])
     except InviteError as exc:
-        return fail(exc, 404 if "not found" in str(exc).lower() else 400)
+        return fail(exc, 404 if isinstance(exc, InviteNotFound) else 400)
     return jsonify({"invite": coffee_chats.host_view(invite)})
 
 
@@ -182,8 +182,7 @@ def book(token):
     except InviteError as exc:
         # 409 for a slot that was taken while the page was open: it is a
         # conflict the guest can resolve by picking again, not a bad request.
-        taken = str(exc) == coffee_chats.TAKEN
-        return fail(exc, 409 if taken else 400)
+        return fail(exc, 409 if isinstance(exc, SlotTaken) else 400)
 
     # The guest gets the standard confirmation, because from their side this is
     # simply a booking. The host gets the coffee-specific one instead of the

@@ -14,7 +14,7 @@ from flask import Blueprint, g, jsonify
 from core import database as db
 from domain import offerings
 from accounts.auth import roles_required, token_required
-from domain.offerings import OfferingError
+from domain.offerings import OfferingError, OfferingNotFound
 from routes import fail, json_object, not_text
 
 bp = Blueprint("offering_routes", __name__, url_prefix="/api")
@@ -123,7 +123,7 @@ def update_offering(offering_id):
     try:
         updated = offerings.update(offering_id, g.current_user["id"], **fields)
     except OfferingError as exc:
-        return fail(exc, 404 if "not found" in str(exc).lower() else 400)
+        return fail(exc, 404 if isinstance(exc, OfferingNotFound) else 400)
     return jsonify({"offering": offerings.owner_view(updated)})
 
 
