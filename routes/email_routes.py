@@ -3,13 +3,12 @@ from flask import Blueprint, current_app, g, jsonify, request
 from core import database as db
 from notify import notifications
 from accounts.auth import roles_required, token_required
-from routes import EMAIL_RE, camel_keys
+from routes import EMAIL_RE, camel_keys, json_object, not_text
 
 bp = Blueprint("email_routes", __name__, url_prefix="/api/admin/emails")
 
 DEFAULT_LOG_LIMIT = 100
 MAX_LOG_LIMIT = 500
-
 
 
 @bp.get("")
@@ -49,7 +48,10 @@ def list_emails():
 @roles_required("admin")
 def send_test_email():
     """Prove the SMTP settings work without waiting for a real booking."""
-    data = request.get_json(silent=True) or {}
+    data = json_object()
+    problem = not_text(data, "to")
+    if problem:
+        return jsonify({"error": problem}), 400
     to = (data.get("to") or g.current_user["email"]).strip().lower()
     if not EMAIL_RE.match(to):
         return jsonify({"error": "That email address doesn't look valid"}), 400

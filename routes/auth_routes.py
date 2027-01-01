@@ -1,9 +1,9 @@
-from flask import Blueprint, g, jsonify, request
+from flask import Blueprint, g, jsonify
 
 from core import database as db
 from notify import notifications
 from accounts.auth import create_token, hash_password, token_required, verify_password
-from routes import EMAIL_RE
+from routes import EMAIL_RE, json_object, not_text
 
 bp = Blueprint("auth_routes", __name__, url_prefix="/api/auth")
 
@@ -37,7 +37,10 @@ def _registration_problem(name, email, password, role):
 
 @bp.post("/register")
 def register():
-    data = request.get_json(silent=True) or {}
+    data = json_object()
+    wrong = not_text(data, "name", "email", "password", "specialty")
+    if wrong:
+        return jsonify({"error": wrong}), 400
     name = (data.get("name") or "").strip()
     email = (data.get("email") or "").strip().lower()
     password = data.get("password") or ""
@@ -65,7 +68,10 @@ def register():
 
 @bp.post("/login")
 def login():
-    data = request.get_json(silent=True) or {}
+    data = json_object()
+    wrong = not_text(data, "email", "password")
+    if wrong:
+        return jsonify({"error": wrong}), 400
     email = (data.get("email") or "").strip().lower()
     password = data.get("password") or ""
 

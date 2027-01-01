@@ -132,13 +132,21 @@ class InviteRequest:
             duration = int(body.get("duration") or DEFAULT_DURATION_MIN)
         except (TypeError, ValueError):
             raise InviteError("Duration must be a number of minutes.")
+        # A query parameter, so it is a number or nothing: a list here used
+        # to reach sqlite3, which cannot bind one, and the host got a 500.
+        offering_id = body.get("offeringId")
+        if offering_id is not None:
+            try:
+                offering_id = int(offering_id)
+            except (TypeError, ValueError):
+                raise InviteError("offeringId must be a number.")
         return cls(
             guest_email=body.get("email"),
             guest_name=body.get("name"),
             topic=body.get("topic"),
             message=body.get("message"),
             duration_min=duration,
-            offering_id=body.get("offeringId"),
+            offering_id=offering_id,
         )
 
     def normalised_email(self):

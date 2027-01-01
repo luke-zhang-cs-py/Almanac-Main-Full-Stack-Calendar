@@ -1,8 +1,8 @@
-from flask import Blueprint, g, jsonify, request
+from flask import Blueprint, g, jsonify
 
 from core import database as db
 from accounts.auth import roles_required, token_required
-from routes import camel_keys
+from routes import camel_keys, json_object
 
 bp = Blueprint("user_routes", __name__, url_prefix="/api")
 
@@ -33,7 +33,7 @@ def admin_list_users():
 @token_required
 @roles_required("admin")
 def admin_update_user(user_id):
-    data = request.get_json(silent=True) or {}
+    data = json_object()
     target = db.query("SELECT * FROM users WHERE id = ?", (user_id,), one=True)
     if not target:
         return jsonify({"error": "User not found"}), 404

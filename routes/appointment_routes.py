@@ -1,9 +1,9 @@
-from flask import Blueprint, g, jsonify, request
+from flask import Blueprint, g, jsonify
 
 from core import database as db
 from notify import notifications
 from accounts.auth import roles_required, token_required
-from routes import camel_keys, is_date, is_hhmm
+from routes import camel_keys, is_date, is_hhmm, json_object, not_text
 from domain.calendar_logic import is_slot_free
 
 bp = Blueprint("appointment_routes", __name__, url_prefix="/api/appointments")
@@ -13,7 +13,7 @@ bp = Blueprint("appointment_routes", __name__, url_prefix="/api/appointments")
 @token_required
 @roles_required("client")
 def book_appointment():
-    data = request.get_json(silent=True) or {}
+    data = json_object()
     try:
         provider_id = int(data["provider_id"])
         date_str = data["date"]
@@ -21,6 +21,9 @@ def book_appointment():
         end_time = data["end_time"]
     except (KeyError, ValueError, TypeError):
         return jsonify({"error": "provider_id, date, start_time, end_time are required"}), 400
+    problem = not_text(data, "notes")
+    if problem:
+        return jsonify({"error": problem}), 400
     notes = (data.get("notes") or "").strip() or None
     # Checked here because nothing below does: a date that is not a date
     # raised ValueError inside the slot engine and came back as a 500, and a

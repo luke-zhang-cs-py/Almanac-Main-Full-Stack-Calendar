@@ -33,6 +33,35 @@ def fail(exc, code=400):
     return jsonify({"error": str(exc)}), code
 
 
+def json_object():
+    """The request's JSON body if it is an object, otherwise an empty one.
+
+    Every handler reads its fields with .get(), and a body that parses to a
+    list, a string or a number has no .get() -- that was a 500. Read as
+    empty, it fails the same "is required" check a missing field does.
+    """
+    from flask import request
+    body = request.get_json(silent=True)
+    return body if isinstance(body, dict) else {}
+
+
+def not_text(body, *names):
+    """The problem with the first of `names` the body carries as something
+    other than a string, in a sentence, or None.
+
+    JSON can put a number, a list or an object where a name or a note
+    belongs, and the handlers read those fields as text: .strip() raised
+    AttributeError, or sqlite3 refused to bind a list, and either way the
+    caller got a 500. Absent or null is not a problem here -- whether a
+    field is required is each handler's own rule.
+    """
+    for name in names:
+        value = body.get(name)
+        if value is not None and not isinstance(value, str):
+            return f"{name} must be text"
+    return None
+
+
 def is_hhmm(value):
     """A real 24-hour HH:MM, as the slot engine compares them."""
     return isinstance(value, str) and bool(HHMM.match(value))

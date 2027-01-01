@@ -19,7 +19,7 @@ from flask import Blueprint, g, jsonify, request
 from domain import pounds
 from accounts.auth import token_required
 from domain.pounds import PoundError
-from routes import camel_keys, fail
+from routes import camel_keys, fail, json_object, not_text
 
 bp = Blueprint("pound_routes", __name__, url_prefix="/api")
 
@@ -38,8 +38,12 @@ def my_conversions():
 @token_required
 def record_conversion():
     """Record one. Refused if it would carry the total past the limit."""
+    body = json_object()
+    problem = not_text(body, "spentOn", "description", "category")
+    if problem:
+        return fail(problem)
     try:
-        draft = pounds.ConversionDraft.from_payload(request.get_json(silent=True))
+        draft = pounds.ConversionDraft.from_payload(body)
         new_id = pounds.create(g.current_user["id"], draft)
     except PoundError as exc:
         return fail(exc)

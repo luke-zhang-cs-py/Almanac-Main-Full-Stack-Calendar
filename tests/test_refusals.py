@@ -13,6 +13,8 @@ to translate a real domain error, not a mocked one.
 
 import datetime as dt
 
+import pytest
+
 
 # ----------------------------------------------------------- the catalogue
 
@@ -241,3 +243,143 @@ def test_a_booking_that_does_not_land_on_the_grid_is_refused(ctx, provider):
     assert calendar_logic.is_slot_free(provider["id"], date_str,
                                        "09:00", "09:20") is False, (
         "a 20-minute booking on a 15-minute grid would overrun its last slot")
+
+
+# ------------------------------------------------- a value of the wrong type
+
+# JSON can put a number, a list or an object anywhere a name or a note
+# belongs, and every handler read those fields as text: .strip() raised
+# AttributeError, or sqlite3 refused to bind a list, and either way the
+# caller got a 500. A list is the one value that failed in every field -- a
+# number got through the ones that are only bound, not stripped.
+NOT_TEXT = ["not", "text"]
+
+
+def refuses_text(send, good, fields):
+    """Each field in `fields`, sent as something other than text, is a 400
+    that names the field -- never a 500."""
+    for field in fields:
+        got = send(dict(good, **{field: NOT_TEXT}))
+        assert got.status_code == 400, (field, got.status_code, got.get_json())
+        assert field in got.get_json()["error"], (field, got.get_json())
+
+
+def test_signing_up_or_in_with_a_field_that_is_not_text(client):
+    refuses_text(lambda body: client.post("/api/auth/register", json=body),
+                 {"name": "Typed", "email": "typed@test.local",
+                  "password": "pw12345678", "specialty": "Tutoring"},
+                 ("name", "email", "password", "specialty"))
+    refuses_text(lambda body: client.post("/api/auth/login", json=body),
+                 {"email": "typed@test.local", "password": "pw12345678"},
+                 ("email", "password"))
+
+
+def test_booking_notes_that_are_not_text(client, provider, booking):
+    refuses_text(lambda body: client.post("/api/appointments", json=body,
+                                          headers=booking["auth"]),
+                 {"provider_id": provider["id"], "date": booking["date"],
+                  "start_time": booking["free"][1]["start"],
+                  "end_time": booking["free"][1]["end"]},
+                 ("notes",))
+
+
+def test_an_invite_field_that_is_not_text(client, provider):
+    refuses_text(lambda body: client.post("/api/coffee/invites", json=body,
+                                          headers=provider["auth"]),
+                 {"email": "typed@test.local", "name": "Guest",
+                  "topic": "Careers", "message": "Coffee?"},
+                 ("email", "name", "topic", "message"))
+
+
+def test_an_offering_id_that_is_not_a_number(client, provider):
+    """It went straight into a query parameter, and sqlite3 cannot bind a
+    list."""
+    got = client.post("/api/coffee/invites", headers=provider["auth"],
+                      json={"email": "typed@test.local", "offeringId": [1]})
+    assert got.status_code == 400
+    assert "offeringId" in got.get_json()["error"]
+
+
+def test_a_guest_field_that_is_not_text(client, provider):
+    """The guest side has no login, so these are reachable by anybody who
+    holds a link."""
+    day = (dt.date.today() + dt.timedelta(days=5)).isoformat()
+    made = client.post("/api/coffee/invites", json={"email": "g@test.local"},
+                       headers=provider["auth"])
+    token = made.get_json()["invite"]["token"]
+    refuses_text(lambda body: client.post(f"/api/coffee/public/{token}/book",
+                                          json=body),
+                 {"date": day, "time": "10:00", "name": "G", "note": "Hi"},
+                 ("name", "note"))
+    refuses_text(lambda body: client.post(
+        f"/api/coffee/public/{token}/decline", json=body),
+        {"reason": "Busy"}, ("reason",))
+
+
+def test_an_offering_field_that_is_not_text(client, provider, offering):
+    text = ("title", "category", "summary", "description", "level", "currency")
+    good = {"title": "Typed", "durationMin": 30, "category": "Other",
+            "summary": "S", "description": "D", "level": "Any",
+            "currency": "CAD"}
+    refuses_text(lambda body: client.post("/api/offerings/mine", json=body,
+                                          headers=provider["auth"]),
+                 good, text)
+    refuses_text(lambda body: client.patch(
+        f"/api/offerings/mine/{offering['id']}", json=body,
+        headers=provider["auth"]), {}, text)
+
+
+def test_a_pound_field_that_is_not_text(client, booking):
+    refuses_text(lambda body: client.post("/api/pounds", json=body,
+                                          headers=booking["auth"]),
+                 {"spentOn": "2026-09-11", "description": "Rent",
+                  "category": "Housing", "cadCents": 1000},
+                 ("spentOn", "description", "category"))
+
+
+def test_hours_and_blocks_that_are_not_text(client, provider):
+    day = (dt.date.today() + dt.timedelta(days=5)).isoformat()
+    refuses_text(lambda body: client.post("/api/availability/mine", json=body,
+                                          headers=provider["auth"]),
+                 {"day_of_week": 1, "start_time": "09:00", "end_time": "10:00"},
+                 ("start_time", "end_time"))
+    refuses_text(lambda body: client.post("/api/availability/mine/block",
+                                          json=body, headers=provider["auth"]),
+                 {"date": day, "start_time": "09:00", "end_time": "10:00",
+                  "reason": "Away"},
+                 ("start_time", "end_time", "reason"))
+
+
+def test_a_test_address_that_is_not_text(client, admin):
+    refuses_text(lambda body: client.post("/api/admin/emails/test", json=body,
+                                          headers=admin["auth"]),
+                 {"to": "ops@test.local"}, ("to",))
+
+
+# Every handler that reads a JSON body did `request.get_json(silent=True) or
+# {}` and then .get() on it, and a body that parses to a list, a string or a
+# number has no .get().
+OBJECT_BODIES = [
+    ("post", "/api/auth/register", None),
+    ("post", "/api/auth/login", None),
+    ("post", "/api/appointments", "booking"),
+    ("post", "/api/availability/mine", "provider"),
+    ("post", "/api/availability/mine/block", "provider"),
+    ("post", "/api/coffee/invites", "provider"),
+    ("post", "/api/offerings/mine", "provider"),
+    ("post", "/api/pounds", "booking"),
+    ("post", "/api/admin/emails/test", "admin"),
+]
+
+
+@pytest.mark.parametrize("method, path, who", OBJECT_BODIES,
+                         ids=[path for _, path, _ in OBJECT_BODIES])
+def test_a_body_that_is_not_a_json_object_is_not_a_crash(request, client,
+                                                          method, path, who):
+    """What each handler does with nonsense is its own rule -- most refuse
+    it, and the test send mails the caller, as it does for an empty body.
+    What none of them may do is fall over."""
+    headers = request.getfixturevalue(who)["auth"] if who else {}
+    for body in (["a", "list"], "a string", 7):
+        got = getattr(client, method)(path, json=body, headers=headers)
+        assert got.status_code < 500, (body, got.status_code)

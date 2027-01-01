@@ -13,7 +13,7 @@ from flask import Blueprint, g, jsonify, request
 
 from core import database as db
 from accounts.auth import roles_required, token_required
-from routes import HHMM, camel_keys, is_date
+from routes import camel_keys, is_date, is_hhmm, json_object, not_text
 from domain.calendar_logic import get_free_slots
 
 bp = Blueprint("availability_routes", __name__, url_prefix="/api")
@@ -61,7 +61,7 @@ def my_availability():
 @token_required
 @roles_required("provider")
 def add_availability_window():
-    data = request.get_json(silent=True) or {}
+    data = json_object()
     try:
         day_of_week = int(data["day_of_week"])
         start_time = data["start_time"]
@@ -92,7 +92,7 @@ def _window_problem(day_of_week, start_time, end_time, slot_minutes):
     """
     if not (0 <= day_of_week <= DAYS_IN_WEEK - 1):
         return "day_of_week must be 0 (Sun) through 6 (Sat)"
-    if not HHMM.match(start_time or "") or not HHMM.match(end_time or ""):
+    if not is_hhmm(start_time) or not is_hhmm(end_time):
         return "start_time and end_time must look like HH:MM, e.g. 09:00"
     if start_time >= end_time:
         return "start_time must be before end_time"
@@ -128,12 +128,13 @@ def add_block():
     and then every slot lookup and every booking attempt for that provider on
     that date returned a 500.
     """
-    data = request.get_json(silent=True) or {}
+    data = json_object()
     date_str = data.get("date")
     start_time = data.get("start_time") or None
     end_time = data.get("end_time") or None
 
-    problem = _block_problem(date_str, start_time, end_time)
+    problem = (_block_problem(date_str, start_time, end_time)
+               or not_text(data, "reason"))
     if problem:
         return jsonify({"error": problem}), 400
 
@@ -155,7 +156,7 @@ def _block_problem(date_str, start_time, end_time):
         return None                       # a whole day off
     if start_time is None or end_time is None:
         return "give both start_time and end_time, or neither for the whole day"
-    if not HHMM.match(start_time) or not HHMM.match(end_time):
+    if not is_hhmm(start_time) or not is_hhmm(end_time):
         return "start_time and end_time must look like HH:MM, e.g. 09:00"
     if start_time >= end_time:
         return "start_time must be before end_time"
