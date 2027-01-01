@@ -410,6 +410,12 @@ def book(token, date_str, start_time, guest_name=None, note=None):
     # zero-padded strings, so it is normalised before anything compares it.
     start_time = begin.strftime("%H:%M")
     end_time = (begin + timedelta(minutes=invite["duration_min"])).strftime("%H:%M")
+    # Read here, before the first write, rather than where they are used.
+    # The name used to be tidied up after the claim and the insert, so a
+    # name that was not text raised with the link spent, the slot held and
+    # the invite pointing at no appointment.
+    recorded_name = (guest_name or "").strip() or None
+    said = note.strip() if note else None
 
     if not is_slot_free(invite["host_id"], date_str, start_time, end_time):
         raise InviteError(TAKEN)
@@ -420,7 +426,7 @@ def book(token, date_str, start_time, guest_name=None, note=None):
     topic = invite["topic"] or "Coffee chat"
     notes = f"Coffee chat: {topic}"
     if note:
-        notes += f"\n\nFrom {guest['name']}: {note.strip()}"
+        notes += f"\n\nFrom {guest['name']}: {said}"
 
     if not _claim(invite):
         raise InviteError("This invite has already been used to book a time.")
@@ -447,7 +453,7 @@ def book(token, date_str, start_time, guest_name=None, note=None):
         """UPDATE coffee_invites
            SET appointment_id = ?, guest_name = COALESCE(?, guest_name)
            WHERE id = ?""",
-        (appointment_id, (guest_name or "").strip() or None, invite["id"]))
+        (appointment_id, recorded_name, invite["id"]))
     return get_invite(invite["id"]), appointment_id
 
 

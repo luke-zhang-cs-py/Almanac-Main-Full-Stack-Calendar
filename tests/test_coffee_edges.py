@@ -323,3 +323,48 @@ def test_a_day_the_host_has_blocked_is_not_offered(client, provider, ctx):
         coffee_chats.get_invite(invite["id"]), days=3, start_from=first)
     assert [d["date"] for d in offered] == [
         (first + dt.timedelta(days=n)).isoformat() for n in (1, 2)]
+
+
+# -------------------------------------------------- found by the fourth audit
+
+
+def assert_nothing_was_booked(invite):
+    from core import database as db
+    assert coffee_chats.get_invite(invite["id"])["status"] in ("sent", "viewed")
+    assert coffee_chats.get_invite(invite["id"])["appointment_id"] is None
+    assert db.query("SELECT id FROM appointments") == [], (
+        "a refused booking left an appointment behind")
+
+
+def test_a_guest_name_that_is_not_text_books_nothing(client, provider, ctx):
+    """The name was tidied up after the invite had been claimed and the
+    appointment inserted, so a number there raised with both writes done:
+    the link spent, a slot held, the invite pointing at no appointment, and
+    no confirmation sent to either side. It is a guest field, so anybody
+    holding a link could do it."""
+    invite = an_invite(client, provider, email="numeric@test.local")
+    day = first_open_day(invite)
+    url = f"/api/coffee/public/{invite['token']}/book"
+
+    got = client.post(url, json={"date": day["date"],
+                                 "time": day["slots"][0]["start"],
+                                 "name": 12345})
+    assert got.status_code == 400
+    assert_nothing_was_booked(invite)
+
+    again = client.post(url, json={"date": day["date"],
+                                   "time": day["slots"][0]["start"],
+                                   "name": "Ada"})
+    assert again.status_code == 201, "the refused attempt spent the link"
+
+
+def test_book_reads_everything_before_it_writes_anything(client, provider,
+                                                         ctx):
+    """The same guarantee one level down, for a caller that is not the
+    route: whatever book() raises on, it raises before the claim."""
+    invite = an_invite(client, provider, email="direct@test.local")
+    day = first_open_day(invite)
+    with pytest.raises((AttributeError, InviteError)):
+        coffee_chats.book(invite["token"], day["date"],
+                          day["slots"][0]["start"], guest_name=12345)
+    assert_nothing_was_booked(invite)
