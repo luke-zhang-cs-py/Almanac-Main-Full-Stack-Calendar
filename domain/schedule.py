@@ -82,10 +82,11 @@ def _server_offset_minutes(date_iso):
     noon = dt.datetime.strptime(date_iso, DATE_FORMAT).replace(hour=12)
     try:
         local = noon.astimezone()
-    except (OverflowError, OSError):
-        # Outside what this platform's C library converts: on Windows that
-        # is anything before 1970 or past early 3001, and it raised OSError
-        # out of an import. No offset means none, rather than a guess.
+    except (OverflowError, OSError, ValueError):
+        # Outside what this platform can convert, and it raised out of an
+        # import: on Windows OSError before 1970 or past early 3001; on
+        # Linux ValueError for 9999-12-31, whose noon is already year 10000
+        # in UTC. No offset means none, rather than a guess.
         return None
     return int(local.utcoffset().total_seconds() // 60)
 
@@ -125,9 +126,12 @@ def _clean_time(value):
 
 
 def _clean_date(value):
+    # isoformat() rather than strftime(DATE_FORMAT): glibc's %Y does not
+    # zero-pad a year below 1000, so on Linux "0001-01-01" came back as
+    # "1-01-01" -- a string that no longer parses as the date it was.
     try:
-        return dt.datetime.strptime(str(value).strip(), DATE_FORMAT).strftime(
-            DATE_FORMAT)
+        return dt.datetime.strptime(str(value).strip(),
+                                    DATE_FORMAT).date().isoformat()
     except (ValueError, TypeError, AttributeError):
         return None
 

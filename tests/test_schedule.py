@@ -398,13 +398,16 @@ def test_a_label_that_is_not_text_is_not_local(client, booking):
                                              ("9999-12-31", "GMT")])
 def test_a_date_the_platform_cannot_place_is_still_imported(client, booking,
                                                             date_iso, label):
-    """Any YYYY-MM-DD is a date, but not every date is one the C library can
-    give a UTC offset for: on Windows, astimezone() raises OSError before
-    1970 and past early 3001, and the import was a 500. On Linux these two
-    convert."""
+    """Any YYYY-MM-DD is a date, but not every date is one the platform can
+    give a UTC offset for, and each of these was a 500 somewhere: on Windows
+    astimezone() raises OSError before 1970 and past early 3001; on Linux it
+    raises ValueError for 9999-12-31 (noon there is year 10000 in UTC), and
+    glibc's %Y wrote year 1 back as "1-01-01", which no longer parsed."""
+    # The date is stored as the planner wrote it, zero-padded.
     got = client.post("/api/schedule/import", headers=booking["auth"],
                       json=export({date_iso: [a_class(tz=label)]}))
     assert got.status_code == 201, got.get_json()
+    assert got.get_json()["events"][0]["eventDate"] == date_iso
 
 
 def test_an_offset_the_platform_refuses_means_not_local(ctx, monkeypatch):
