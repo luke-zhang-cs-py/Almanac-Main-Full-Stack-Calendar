@@ -9,6 +9,8 @@ bp = Blueprint("auth_routes", __name__, url_prefix="/api/auth")
 
 ALLOWED_SELF_SIGNUP_ROLES = ("client", "provider")
 
+DUPLICATE_EMAIL = "An account with that email already exists"
+
 # Long enough to be worth hashing. Not a policy about symbols and capitals --
 # those push people towards one memorable bad password rather than a long one.
 MIN_PASSWORD_LENGTH = 8
@@ -53,13 +55,20 @@ def register():
 
     existing = db.query("SELECT id FROM users WHERE email = ?", (email,), one=True)
     if existing:
-        return jsonify({"error": "An account with that email already exists"}), 409
+        return jsonify({"error": DUPLICATE_EMAIL}), 409
 
-    user_id = db.insert(
-        "INSERT INTO users (name, email, password_hash, role, specialty) "
-        "VALUES (?, ?, ?, ?, ?)",
-        (name, email, hash_password(password), role, specialty),
-    )
+    try:
+        user_id = db.insert(
+            "INSERT INTO users (name, email, password_hash, role, specialty) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (name, email, hash_password(password), role, specialty),
+        )
+    except db.INTEGRITY_ERRORS:
+        # The check above and this insert are two statements, so two signups
+        # for one address can both pass it. The UNIQUE constraint on
+        # users.email is what decides; the loser hears what the check says.
+        db.rollback()
+        return jsonify({"error": DUPLICATE_EMAIL}), 409
     user = db.query("SELECT * FROM users WHERE id = ?", (user_id,), one=True)
     notifications.send_welcome(user)
     token = create_token(user)

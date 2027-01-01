@@ -59,6 +59,32 @@ def test_email_case_does_not_create_a_second_account(client):
     assert again.status_code == 409
 
 
+def test_two_signups_racing_for_one_address_are_a_conflict_not_a_crash(
+        client, monkeypatch):
+    """The duplicate check and the insert are two statements. Two signups
+    for one address that both run the check before either inserts both see
+    it free, and the second insert meets the UNIQUE constraint on
+    users.email -- which is the right thing to decide it, but it came back
+    as a 500 rather than the 409 the check would have given. Simulated by
+    letting the second request's check miss the first one's row."""
+    from core import database as db
+    from tests.conftest import register
+    register(client, "racer@test.local")
+
+    real_query = db.query
+
+    def check_ran_too_early(sql, params=(), **kwargs):
+        if sql.startswith("SELECT id FROM users WHERE email"):
+            return None
+        return real_query(sql, params, **kwargs)
+
+    monkeypatch.setattr(db, "query", check_ran_too_early)
+    again = client.post("/api/auth/register", json={
+        "name": "Second", "email": "racer@test.local", "password": "pw12345678"})
+    assert again.status_code == 409
+    assert "already exists" in again.get_json()["error"]
+
+
 # ------------------------------------------------------------------ logging in
 
 def test_login_round_trip(client):
